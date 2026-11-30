@@ -1014,7 +1014,39 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("viewer").hidden) closeViewer(); });
 
   // ---------- Sessão ----------
+  // ---------- Sessão: sai sozinho depois de 2 h sem mexer ou 7 dias desde a última senha digitada ----------
+  // (o Supabase Free renova a sessão para sempre; a regra fica no portal)
+  const SESS_INATIVO = 2 * 60 * 60 * 1000, SESS_MAX = 7 * 24 * 60 * 60 * 1000;
+  const lsGet = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* sem armazenamento */ } };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch (e) { /* sem armazenamento */ } };
+  let sessaoAtiva = false;
+  function sessaoMarcarLogin() { const t = Date.now(); lsSet("aurea_login_em", t); lsSet("aurea_ult_ativ", t); }
+  function sessaoVencida() {
+    const agora = Date.now(), login = lsGet("aurea_login_em"), ativ = lsGet("aurea_ult_ativ");
+    if (!login) { sessaoMarcarLogin(); return false; }   // sessão de antes desta regra: conta a partir de agora
+    return agora - login > SESS_MAX || (ativ && agora - ativ > SESS_INATIVO);
+  }
+  async function sessaoEncerrar() {
+    sessaoAtiva = false; lsDel("aurea_login_em"); lsDel("aurea_ult_ativ");
+    document.body.classList.remove("admin-view"); $("admin-bar").hidden = true;
+    try { await sb.auth.signOut(); } catch (e) { /* já saiu */ }
+    page = "dash"; selYear = repYear = repMonth = null; selPeriod = "ytd";
+    render(null); const m = $("login-msg"); if (m) { m.className = "msg"; m.textContent = T("m_sessao"); }
+  }
+  let ultGravacao = 0;
+  ["click", "keydown", "scroll", "touchstart", "mousemove"].forEach(ev => window.addEventListener(ev, () => {
+    if (!sessaoAtiva) return;
+    const t = Date.now(); if (t - ultGravacao > 30000) { ultGravacao = t; lsSet("aurea_ult_ativ", t); }
+  }, { passive: true }));
+  const sessaoChecar = () => { if (sessaoAtiva && sessaoVencida()) sessaoEncerrar(); };
+  setInterval(sessaoChecar, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) sessaoChecar(); });
+
   async function render(session) {
+    if (session && sessaoVencida()) return sessaoEncerrar();
+    sessaoAtiva = !!session;
+    if (session) lsSet("aurea_ult_ativ", Date.now());
     if (!session) {
       document.body.classList.remove("app-mode"); $("v-dash").hidden = true; $("pre-login").hidden = false; showPre("v-login"); return;
     }
@@ -1069,11 +1101,11 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const { data: d, error } = await sb.auth.signInWithPassword({ email, password });
     btn.disabled = false;
     if (error) { msg.className = "msg"; msg.textContent = T("m_bad"); return; }
-    msg.textContent = ""; $("l-pass").value = "";
+    msg.textContent = ""; $("l-pass").value = ""; sessaoMarcarLogin();
     swap(() => render(d.session));
   });
   $("admin-sel").addEventListener("change", e => swap(() => { selYear = repYear = repMonth = null; selPeriod = "ytd"; return verComoCliente(e.target.value); }));
-  $("logout").addEventListener("click", async () => { document.body.classList.remove("admin-view"); $("admin-bar").hidden = true; perfil = { nome: null, logo: null }; pendLogo = null; tirarLogo = false; setLogoUrl(null); await sb.auth.signOut(); page = "dash"; selYear = repYear = repMonth = null; selPeriod = "ytd"; render(null); });
+  $("logout").addEventListener("click", async () => { lsDel("aurea_login_em"); lsDel("aurea_ult_ativ"); document.body.classList.remove("admin-view"); $("admin-bar").hidden = true; perfil = { nome: null, logo: null }; pendLogo = null; tirarLogo = false; setLogoUrl(null); await sb.auth.signOut(); page = "dash"; selYear = repYear = repMonth = null; selPeriod = "ytd"; render(null); });
 
   // ---------- Sua empresa: nome e logo no canto superior direito ----------
   let perfil = { nome: null, logo: null }, logoUrl = null, logoData = null, pendLogo = null, tirarLogo = false, emailAtual = "";
@@ -1158,6 +1190,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const { data: r, error } = await sb.auth.updateUser({ password: a, data: { senha_definida: true } });
     btn.disabled = false;
     if (error) { msg.textContent = /same|different/i.test(error.message || "") ? T("m_temp") : T("m_pwerr"); return; }
+    try { await sb.auth.signOut({ scope: "others" }); } catch (e2) { /* segue */ }   // desconecta os outros aparelhos
+    sessaoMarcarLogin();
     e.target.reset();
     const { data: d } = await sb.auth.getSession();
     render(d.session || (r && r.user ? { user: r.user } : null));
@@ -1170,6 +1204,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const er = senhaErro(a, b); if (er) { msg.textContent = T(er); return; }
     const { error } = await sb.auth.updateUser({ password: a, data: { senha_definida: true } });
     if (error) { msg.textContent = T("m_pwerr"); return; }
+    try { await sb.auth.signOut({ scope: "others" }); } catch (e2) { /* segue */ }   // desconecta os outros aparelhos
+    sessaoMarcarLogin();
     msg.classList.add("ok"); msg.textContent = T("m_pwok"); e.target.reset();
   });
 
