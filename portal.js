@@ -1221,6 +1221,22 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     if (page === "dash" && numYears().length) renderChart(Object.keys(data).filter(k => k.startsWith(selYear) && data[k].num).sort());
     if (page === "account") renderTx();
   }, 150); });
+  // Os gráficos medem a largura ao desenhar. Se forem desenhados com a área ainda escondida (largura 0, por
+  // exemplo ao entrar ou ao trocar de cliente), ficavam esticados e gigantes até clicar numa aba.
+  // Redesenha sempre que a largura real da caixa mudar.
+  if (window.ResizeObserver) {
+    const larg = new WeakMap();
+    const ro = new ResizeObserver(ents => ents.forEach(en => {
+      const w = Math.round(en.contentRect.width), antes = larg.get(en.target);
+      larg.set(en.target, w);
+      if (!w || antes === undefined || Math.abs(w - antes) < 2 || $("v-dash").hidden) return;
+      clearTimeout(rz); rz = setTimeout(() => {
+        if (en.target.id === "chart" && page === "dash" && numYears().length) renderChart(Object.keys(data).filter(k => k.startsWith(selYear) && data[k].num).sort());
+        if (en.target.id === "tx-chart" && page === "account") renderTx();
+      }, 60);
+    }));
+    ["chart", "tx-chart"].forEach(id => { const el = $(id); if (el) ro.observe(el); });
+  }
 }
 
 
