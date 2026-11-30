@@ -1033,6 +1033,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       $("ns-email").value = session.user.email; showPre("v-novasenha"); setTimeout(() => $("ns-new").focus(), 50); return;
     }
     await abrirConta(session.user.email);
+    // último acesso real (o login do Supabase só muda quando a senha é digitada); o admin não passa por aqui
+    try { sb.rpc("registrar_acesso").then(() => {}, () => {}); } catch (e) { /* função ainda não criada */ }
   }
   async function abrirConta(email) {
     $("acc-email").textContent = email;
