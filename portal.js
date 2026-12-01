@@ -847,7 +847,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         access_key: chave, from_name: "Aurea portal",
-        subject: `Aurea Financial ✧ Pendências respondidas: ${nome} (${mes})`,
+        subject: `${nome} ✧ Pendências respondidas (${mes.slice(5)}/${mes.slice(0, 4)})`,
         message: `${nome} respondeu todas as pendências abertas de ${mes} no portal.\n\n`
           + `Cliente: ${nome}\nLogin: ${folder}\nDúvidas do mês: ${itens.length} (com recibo: ${comRecibo})\n\n`
           + `Para ver as respostas: https://aureafi.com/portal.html (Ver como cliente) ou, no Mac, python3 ler_respostas.py <cliente> ${mes}`
