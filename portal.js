@@ -1284,7 +1284,15 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       host.classList.add("tem-natal"); host.appendChild(fio);
       const n = Math.ceil(Math.max(host.offsetWidth, window.innerWidth) / PASSO) + 1;
       let html = "";
-      for (let i = 0; i < n; i++) html += `<i style="left:${i * PASSO + PASSO / 2}px;--c:${CORES[i % 2]};animation-delay:${((i * 7) % 11) * 0.23}s"></i>`;
+      // bolas de Natal: uma a cada 3 lâmpadas, nos pontos altos do fio (mesmo desenho do site, classes .xmas .bola do styles.css)
+      const BOLAS = [["#E8C46A", "#9C7424"], ["#B8283A", "#6E1220"], ["#F3DC9A", "#B8924F"]];
+      for (let i = 0; i < n; i++) {
+        html += `<i style="left:${i * PASSO + PASSO / 2}px;--c:${CORES[i % 2]};animation-delay:${((i * 7) % 11) * 0.23}s"></i>`;
+        if (i % 3 === 1) {
+          const k = (i - 1) / 3, bola = BOLAS[k % BOLAS.length], fioPx = [10, 20, 14, 24][k % 4];
+          html += `<b class="bola" style="left:${i * PASSO}px;--fio:${fioPx}px;--c1:${bola[0]};--c2:${bola[1]};animation-delay:${(k % 5) * 0.7}s"></b>`;
+        }
+      }
       fio.innerHTML = html;
     }
     // Meia: pendurada no meio da parte de baixo do ícone de Configurações, ou do botão PT/EN no celular
