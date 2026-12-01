@@ -221,8 +221,15 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     fy.innerHTML = ys.map(y => `<option value="${y}"${y === selYear ? " selected" : ""}>${y}</option>`).join("");
     const mk = Object.keys(data).filter(k => k.startsWith(selYear) && data[k].num).sort();
     if (selPeriod !== "ytd" && !mk.includes(selPeriod)) selPeriod = "ytd";
-    // Acumulado do ano: do primeiro ao último mês fechado com dados (ex.: Jan–Out)
-    const rng = mk.length ? (mk.length === 1 ? mName(+selYear, +mk[0].slice(5), "short") : `${mName(+selYear, +mk[0].slice(5), "short")}–${mName(+selYear, +mk[mk.length - 1].slice(5), "short")}`) : "";
+    // Acumulado do ano: soma os meses fechados. Se faltar mês no meio (ex.: Jan–Mar e Nov), os trechos
+    // aparecem separados e um aviso diz quais meses ainda estão em fechamento.
+    const faixasDe = nums => { const f = []; nums.forEach(n => { const u = f[f.length - 1]; if (u && n === u[1] + 1) u[1] = n; else f.push([n, n]); }); return f; };
+    const faixaTxt = f => f.map(([a, b]) => a === b ? mName(+selYear, a, "short") : `${mName(+selYear, a, "short")}–${mName(+selYear, b, "short")}`)
+      .reduce((s, t, i, arr) => !i ? t : s + (i === arr.length - 1 ? (currentLang === "en" ? " and " : " e ") : ", ") + t, "");
+    const nums = mk.map(k => +k.slice(5)), faixas = faixasDe(nums);
+    const rng = mk.length ? faixaTxt(faixas) : "";
+    const buracos = [];
+    for (let n = nums[0]; n <= nums[nums.length - 1]; n++) if (!nums.includes(n)) buracos.push(n);
     fp.innerHTML = `<option value="ytd">${T("ytd")}${rng ? ` (${rng})` : ""}</option>` + mk.slice().reverse().map(k => `<option value="${k}"${k === selPeriod ? " selected" : ""}>${mName(+k.slice(0, 4), +k.slice(5))}</option>`).join("");
     fp.value = selPeriod;
 
@@ -231,7 +238,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     if (selPeriod === "ytd") {
       cur = mk.reduce((a, k) => { const n = data[k].num; ["receita", "despesas", "lucro"].forEach(f => { if (n[f] != null) a[f] = (a[f] || 0) + n[f]; }); return a; }, {});
       const last = mk[mk.length - 1];
-      sub = mk.length === 1 ? mTitle(last) : T("months_in").replace("{n}", mk.length) + " · " + mName(+selYear, +mk[0].slice(5), "short") + "–" + mName(+selYear, +last.slice(5), "short");
+      sub = mk.length === 1 ? mTitle(last) : T("months_in").replace("{n}", mk.length) + " · " + rng;
     } else {
       cur = data[selPeriod].num; prev = data[prevKey(selPeriod)] && data[prevKey(selPeriod)].num; sub = mTitle(selPeriod);
     }
@@ -255,6 +262,12 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       t.innerHTML = `<span class="kl"><i class="lg ${cls}"></i>${T(lab)}</span><span class="kv${v != null && v < 0 ? " neg" : ""}">${money(v)}</span><span class="ksub">${sub}</span>${extra}`;
       $("kpis").append(t);
     });
+
+    // Aviso de meses faltando no acumulado
+    let gap = $("ytd-gap");
+    if (!gap) { gap = document.createElement("p"); gap.id = "ytd-gap"; gap.className = "adm-note ytd-gap"; $("kpis").after(gap); }
+    gap.hidden = !(selPeriod === "ytd" && buracos.length);
+    if (!gap.hidden) gap.textContent = T("ytd_gap").replace("{m}", faixaTxt(faixasDe(buracos)));
 
     // Nota
     const noteKey = selPeriod !== "ytd" ? selPeriod : mk.slice().reverse().find(k => data[k].note);

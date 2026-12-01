@@ -36,6 +36,7 @@
 .pd-bar i{display:block;height:100%;width:0;background:#1baf7a;border-radius:999px;transition:width .4s}
 .pd-help,.pd-done{margin:0;font-size:14.5px;color:var(--muted)}
 .pd-done{color:#11694a;font-weight:600}
+.ytd-gap{margin:14px 0 18px;max-width:none}
 .ns-out{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}
 /* ---- Natal na Área do cliente (01/12 a 30/12 ou ?natal=1). Reaproveita .xmas e .meia do styles.css ---- */
 .app-top.tem-natal{position:sticky;margin-bottom:56px}
@@ -582,7 +583,7 @@ window.PAGE_DICT = {
     dash_empty:"Os números do painel aparecem aqui assim que o primeiro mês for publicado.",
     k_rev:"Receita", k_exp:"Despesas", k_net:"Lucro líquido", margin:"Margem",
     t_rev:"Receita total", t_exp:"Despesas totais", t_net:"Lucro líquido",
-    vs_prev:"vs. mês anterior", months_in:"{n} meses", month_1:"1 mês",
+    vs_prev:"vs. mês anterior", months_in:"{n} meses", ytd_gap:"{m} ainda em fechamento. O acumulado do ano ainda não inclui esses meses.", month_1:"1 mês",
     chart_t:"Receita, despesas e lucro", chart_net:"Lucro líquido", chart_margin:"Margem", chart_after:"Lucro após retiradas", k_draw:"Retiradas do dono", k_after:"Lucro após retiradas", show_table:"Ver tabela", hide_table:"Ocultar tabela", th_month:"Mês",
     note_t:"Nota da Aurea", files_t:"Relatórios de {p}", files_latest:"Relatórios mais recentes", see_all:"Ver todos",
     m_nofiles:"Os relatórios deste período ainda não foram publicados.",
@@ -634,7 +635,7 @@ window.PAGE_DICT = {
     dash_empty:"Your dashboard numbers will show up here as soon as the first month is published.",
     k_rev:"Revenue", k_exp:"Expenses", k_net:"Net income", margin:"Margin",
     t_rev:"Total revenue", t_exp:"Total expenses", t_net:"Net income",
-    vs_prev:"vs. previous month", months_in:"{n} months", month_1:"1 month",
+    vs_prev:"vs. previous month", months_in:"{n} months", ytd_gap:"{m} still being closed. Year to date doesn\'t include those months yet.", month_1:"1 month",
     chart_t:"Revenue, expenses and profit", chart_net:"Net income", chart_margin:"Margin", chart_after:"Profit after owner draws", k_draw:"Owner draws", k_after:"Profit after draws", show_table:"Show table", hide_table:"Hide table", th_month:"Month",
     note_t:"Note from Aurea", files_t:"Reports for {p}", files_latest:"Latest reports", see_all:"See all",
     m_nofiles:"Reports for this period haven't been published yet.",
@@ -665,6 +666,6 @@ window.PAGE_DICT = {
 <script src="main.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="portal.js?v=20261201b"></script>
+<script src="portal.js?v=20261201c"></script>
 </body>
 </html>
