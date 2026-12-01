@@ -379,7 +379,8 @@ if (tWrap && Array.isArray(window.TESTIMONIALS) && window.TESTIMONIALS.length) {
   if (!previa && !(m === 12 && d <= 30)) return;
 
   const CORES = ["#D9A441", "#EBC46E"];   // dois tons de dourado, alternados
-  const PASSO = 46;                                               // distância entre as lâmpadas (px)
+  const PASSO = 46;
+  const BOLAS = [["#E8C46A", "#9C7424"], ["#B8283A", "#6E1220"], ["#F3DC9A", "#B8924F"]];   // dourada, vermelha, dourada clara                                               // distância entre as lâmpadas (px)
   const fio = document.createElement("div");
   fio.className = "xmas"; fio.setAttribute("aria-hidden", "true");
   header.appendChild(fio);
@@ -389,6 +390,12 @@ if (tWrap && Array.isArray(window.TESTIMONIALS) && window.TESTIMONIALS.length) {
     for (let i = 0; i < n; i++) {
       const cor = CORES[i % CORES.length];
       html += `<i style="left:${i * PASSO + PASSO / 2}px;--c:${cor};animation-delay:${((i * 7) % 11) * 0.23}s"></i>`;
+      // bolas de Natal: uma a cada 3 vãos, presas nos pontos altos do fio, com fios de comprimentos diferentes
+      if (i % 3 === 1) {
+        const k = (i - 1) / 3;
+        const bola = BOLAS[k % BOLAS.length], fioPx = [10, 20, 14, 24][k % 4];
+        html += `<b class="bola" style="left:${i * PASSO}px;--fio:${fioPx}px;--c1:${bola[0]};--c2:${bola[1]};animation-delay:${(k % 5) * 0.7}s"></b>`;
+      }
     }
     fio.innerHTML = html;
   }
