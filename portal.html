@@ -105,6 +105,12 @@
 .cmode-b.on{color:var(--ink);background:#F3E3BF;border-color:#E2CC97;font-weight:700}
 .chart2 .b.netb{fill:#1baf7a}.chart2 .b.netb.neg{fill:#D23B2F}
 .chart2 .vlab{font:600 11.5px var(--sans);fill:var(--ink)}
+.chart2 .acc-line{fill:none;stroke:#9A6B12;stroke-width:2.5;stroke-dasharray:6 4;stroke-linejoin:round;stroke-linecap:round}
+.chart2 .acc-dot{fill:#FFFDF9;stroke:#9A6B12;stroke-width:2.5}
+.chart2 .acc-lab{font:700 11.5px var(--sans);fill:#7A5410;paint-order:stroke;stroke:#FFFDF9;stroke-width:3px}
+.lg.net2{background:#1baf7a;border-radius:2px}
+.lg.acc{background:none;border:0;border-top:2.5px dashed #9A6B12;border-radius:0;width:16px;height:0;align-self:center}
+.tip2 .lg.acc{border-top-color:#E0B04A;box-shadow:none}
 @media (max-width:560px){ .cmode-b{font-size:13px;padding:5px 10px} }
 .ind-card{max-width:760px;margin:0 0 18px}
 .ind-card h2{margin:0 0 6px;font-size:18px}
@@ -369,6 +375,10 @@
                 <span><i class="lg exp"></i><span data-i18n="k_exp">Despesas</span></span>
                 <span><i class="lg net"></i><span data-i18n="k_net">Lucro líquido</span></span>
               </div>
+              <div class="legend" id="chart-legend2" hidden>
+                <span><i class="lg net2"></i><span id="lg2-bar">Mês</span></span>
+                <span><i class="lg acc"></i><span id="lg2-acc">Acumulado no ano</span></span>
+              </div>
             </div>
             <div class="chart2" id="chart"></div>
             <div class="tip2" id="tip" hidden></div>
@@ -584,7 +594,7 @@ window.PAGE_DICT = {
     k_rev:"Receita", k_exp:"Despesas", k_net:"Lucro líquido", margin:"Margem",
     t_rev:"Receita total", t_exp:"Despesas totais", t_net:"Lucro líquido",
     vs_prev:"vs. mês anterior", months_in:"{n} meses", ytd_gap:"{m} ainda em fechamento. O acumulado do ano ainda não inclui esses meses.", month_1:"1 mês",
-    chart_t:"Receita, despesas e lucro", chart_net:"Lucro líquido", chart_margin:"Margem", chart_after:"Lucro após retiradas", k_draw:"Retiradas do dono", k_after:"Lucro após retiradas", show_table:"Ver tabela", hide_table:"Ocultar tabela", th_month:"Mês",
+    chart_t:"Receita, despesas e lucro", chart_net:"Lucro líquido", chart_margin:"Margem", chart_after:"Lucro após retiradas", k_draw:"Retiradas do dono", k_after:"Lucro após retiradas", show_table:"Ver tabela", lg_mes:"Mês", lg_mes_m:"Margem do mês", lg_acc:"Acumulado no ano", lg_acc_a:"Acumulado após retiradas", lg_acc_m:"Margem acumulada no ano", hide_table:"Ocultar tabela", th_month:"Mês",
     note_t:"Nota da Aurea", files_t:"Relatórios de {p}", files_latest:"Relatórios mais recentes", see_all:"Ver todos",
     m_nofiles:"Os relatórios deste período ainda não foram publicados.",
     others:"Outros documentos", empty:"Ainda não há relatórios na sua pasta. Assim que o relatório do mês estiver pronto, ele aparece aqui.",
@@ -636,7 +646,7 @@ window.PAGE_DICT = {
     k_rev:"Revenue", k_exp:"Expenses", k_net:"Net income", margin:"Margin",
     t_rev:"Total revenue", t_exp:"Total expenses", t_net:"Net income",
     vs_prev:"vs. previous month", months_in:"{n} months", ytd_gap:"{m} still being closed. Year to date doesn\'t include those months yet.", month_1:"1 month",
-    chart_t:"Revenue, expenses and profit", chart_net:"Net income", chart_margin:"Margin", chart_after:"Profit after owner draws", k_draw:"Owner draws", k_after:"Profit after draws", show_table:"Show table", hide_table:"Hide table", th_month:"Month",
+    chart_t:"Revenue, expenses and profit", chart_net:"Net income", chart_margin:"Margin", chart_after:"Profit after owner draws", k_draw:"Owner draws", k_after:"Profit after draws", show_table:"Show table", lg_mes:"Month", lg_mes_m:"Monthly margin", lg_acc:"Year to date", lg_acc_a:"Year to date after draws", lg_acc_m:"Year-to-date margin", hide_table:"Hide table", th_month:"Month",
     note_t:"Note from Aurea", files_t:"Reports for {p}", files_latest:"Latest reports", see_all:"See all",
     m_nofiles:"Reports for this period haven't been published yet.",
     others:"Other documents", empty:"There are no reports in your folder yet. As soon as this month's report is ready, it will show up here.",
@@ -666,6 +676,6 @@ window.PAGE_DICT = {
 <script src="main.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="portal.js?v=20261201c"></script>
+<script src="portal.js?v=20261202a"></script>
 </body>
 </html>

@@ -320,8 +320,18 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     $("chart-title-after").hidden = !temDraw;
     document.querySelectorAll(".cmode-b").forEach(b => { const on = b.dataset.cmode === chartMode; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
     $("chart-legend").hidden = soLucro;
+    $("chart-legend2").hidden = !soLucro;
+    $("lg2-bar").textContent = T(emPct ? "lg_mes_m" : "lg_mes");
+    $("lg2-acc").textContent = T(emPct ? "lg_acc_m" : chartMode === "after" ? "lg_acc_a" : "lg_acc");
     const pts = []; for (let m = 1; m <= 12; m++) { const k = `${selYear}-${String(m).padStart(2, "0")}`; pts.push({ k, m, n: data[k] && data[k].num }); }
-    const vals = pts.filter(p => p.n).flatMap(p => soLucro ? [valor(p)] : [p.n.receita, p.n.despesas, p.n.lucro]).filter(v => v != null);
+    // Linha do acumulado no ano (lucro e lucro após retiradas) ou da margem acumulada (lucro somado ÷ receita somada)
+    const acc = {}; let sV = 0, sL = 0, sR = 0, nAcc = 0;
+    if (soLucro) pts.forEach(p => {
+      if (!p.n) return;
+      if (emPct) { if (p.n.receita && p.n.lucro != null) { sL += p.n.lucro; sR += p.n.receita; acc[p.k] = sL / sR * 100; nAcc++; } }
+      else { const v = valor(p); if (v != null) { sV += v; acc[p.k] = sV; nAcc++; } }
+    });
+    const vals = pts.filter(p => p.n).flatMap(p => soLucro ? [valor(p), acc[p.k]] : [p.n.receita, p.n.despesas, p.n.lucro]).filter(v => v != null);
     const W = Math.max(320, Math.round(box.clientWidth || 800)), H = W < 560 ? 220 : 280, L = 50, R = 6, Tp = 14, B = 28;
     const nice = v => { if (!v) return 0; const p = Math.pow(10, Math.floor(Math.log10(Math.abs(v)))), n = Math.abs(v) / p; const s = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => n <= x + 1e-9); return Math.sign(v) * s * p; };
     const vmax = Math.max(0, ...vals), vmin = Math.min(0, ...vals);
@@ -358,6 +368,13 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       s += bar(cx - bw - 1, p.n.receita, "rev") + bar(cx + 1, p.n.despesas, "exp");
       if (p.n.lucro != null) line.push([cx, yy(p.n.lucro)]);
     });
+    if (soLucro && nAcc > 1) {   // com um mês só, o acumulado é igual à barra
+      const al = pts.filter(p => acc[p.k] != null).map(p => [L + cw * (p.m - 1) + cw / 2, yy(acc[p.k]), acc[p.k]]);
+      s += `<polyline class="acc-line" points="${al.map(a => a[0] + "," + a[1]).join(" ")}"/>`;
+      al.forEach(([x, yv]) => { s += `<circle class="acc-dot" cx="${x}" cy="${yv}" r="4"/>`; });
+      const [lx, ly, lv] = al[al.length - 1];
+      s += `<text x="${lx - bw / 2 - 6}" y="${ly + 4}" text-anchor="end" class="acc-lab">${fmtV(lv)}</text>`;
+    }
     if (line.length > 1) s += `<polyline class="net-line" points="${line.map(p => p.join(",")).join(" ")}"/>`;
     line.forEach(([x, yv]) => { s += `<circle class="net-dot" cx="${x}" cy="${yv}" r="4.5"/>`; });
     s += `<line class="cross" id="cross" x1="0" x2="0" y1="${Tp}" y2="${H - B}" visibility="hidden"/>`;
@@ -370,7 +387,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       const n = data[el.dataset.k].num;
       tip.innerHTML = `<b>${mTitle(el.dataset.k)}</b><span><i class="lg rev"></i>${T("k_rev")}<em>${money(n.receita)}</em></span><span><i class="lg exp"></i>${T("k_exp")}<em>${money(n.despesas)}</em></span><span><i class="lg net"></i>${T("k_net")}<em>${money(n.lucro)}</em></span>`
         + (n.receita && n.lucro != null ? `<span>${T("margin")}<em>${(n.lucro / n.receita * 100).toFixed(1).replace(".", currentLang === "en" ? "." : ",")}%</em></span>` : "")
-        + (data[el.dataset.k].draw != null && n.lucro != null ? `<span>${T("k_draw")}<em>${money(-data[el.dataset.k].draw)}</em></span><span>${T("k_after")}<em>${money(n.lucro - data[el.dataset.k].draw)}</em></span>` : "");
+        + (data[el.dataset.k].draw != null && n.lucro != null ? `<span>${T("k_draw")}<em>${money(-data[el.dataset.k].draw)}</em></span><span>${T("k_after")}<em>${money(n.lucro - data[el.dataset.k].draw)}</em></span>` : "")
+        + (soLucro && acc[el.dataset.k] != null ? `<span><i class="lg acc"></i>${T(emPct ? "lg_acc_m" : chartMode === "after" ? "lg_acc_a" : "lg_acc")}<em>${emPct ? fmtV(acc[el.dataset.k]) : money(acc[el.dataset.k])}</em></span>` : "");
       tip.hidden = false;
       const br = el.getBoundingClientRect(), cr = card.getBoundingClientRect();
       let left = br.left - cr.left + br.width + 6; if (left + tip.offsetWidth > cr.width - 8) left = br.left - cr.left - tip.offsetWidth - 6;
