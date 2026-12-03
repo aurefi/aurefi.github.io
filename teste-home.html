@@ -224,8 +224,8 @@ html[data-fonte="dm"] .titulo h1,html[data-fonte="dm"] .fim-mesa h2,html[data-fo
 
 <div id="site-footer"></div>
 <div class="fonte-teste" id="fonteTeste"><b id="fonteAbre">Fonte dos títulos ▾</b>
-  <button data-f="" style="font-family:'Bodoni Moda'">Bodoni Moda (atual)</button>
-  <button data-f="libre" style="font-family:'Libre Bodoni'">Libre Bodoni</button>
+  <button data-f="bodoni" style="font-family:'Bodoni Moda'">Bodoni Moda (atual)</button>
+  <button data-f="libre" style="font-family:'Libre Bodoni'">Libre Bodoni (escolhida)</button>
   <button data-f="playfair" style="font-family:'Playfair Display'">Playfair Display</button>
   <button data-f="dm" style="font-family:'DM Serif Display'">DM Serif Display</button>
 </div>
@@ -233,13 +233,13 @@ html[data-fonte="dm"] .titulo h1,html[data-fonte="dm"] .fim-mesa h2,html[data-fo
 <script>
 (function(){
   const b=[...document.querySelectorAll("#fonteTeste button")];
-  function usa(f){ if(f) document.documentElement.dataset.fonte=f; else delete document.documentElement.dataset.fonte;
-    b.forEach(x=>x.classList.toggle("on",x.dataset.f===f)); try{localStorage.setItem("aurea_teste_fonte",f)}catch(e){} }
+  function usa(f){ document.documentElement.dataset.fonte=f;
+    b.forEach(x=>x.classList.toggle("on",x.dataset.f===f)); try{localStorage.setItem("aurea_teste_fonte3",f)}catch(e){} }
   b.forEach(x=>x.onclick=()=>usa(x.dataset.f));
   const caixa=document.getElementById("fonteTeste");
   if (innerWidth<760) caixa.classList.add("fechado");
   document.getElementById("fonteAbre").onclick=()=>caixa.classList.toggle("fechado");
-  let f=""; try{f=localStorage.getItem("aurea_teste_fonte")||""}catch(e){} usa(f);
+  let f="libre"; try{f=localStorage.getItem("aurea_teste_fonte3")||"libre"}catch(e){} usa(f);
 })();
 </script>
 
