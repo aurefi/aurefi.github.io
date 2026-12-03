@@ -106,7 +106,10 @@
 .chart2 .b.netb{fill:#1baf7a}.chart2 .b.netb.neg{fill:#D23B2F}
 .chart2 .vlab{font:600 11.5px var(--sans);fill:var(--ink)}
 /* Campanha de Natal 2026: presente */
-.nt-card[hidden],.nt-ov[hidden],.nt-arvore[hidden]{display:none!important}
+.nt-card[hidden],.nt-ov[hidden],.nt-arvore[hidden],.nav-gift[hidden]{display:none!important}
+.nav-gift{display:inline-grid;place-items:center;margin-left:auto;width:28px;height:28px;flex:none}
+.nav-gift svg{display:block!important;width:26px!important;height:26px!important;stroke:none!important;transform-origin:50% 90%;animation:nt-mexe 4.5s ease-in-out infinite;filter:drop-shadow(0 0 5px rgba(232,196,106,.7))}
+@media (max-width:900px){ .nav-more{position:relative} .nav-more .nav-gift{position:absolute;top:0;left:calc(50% + 9px);margin:0;width:20px;height:20px} .nav-more .nav-gift svg{width:18px!important;height:18px!important} }
 .nt-arvore{position:relative;overflow:hidden;display:flex;align-items:center;gap:24px;max-width:760px;margin:0 0 18px;padding:24px 28px;border:2px solid #B8924F;background:radial-gradient(120% 90% at 30% 0%,#1F3A2C,#0E2A18 60%,#071a0e)}
 .nt-neve{position:absolute;inset:0;pointer-events:none}
 .nt-neve i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.8;animation:nt-cai linear infinite}
@@ -366,7 +369,7 @@
         </button>
         <button type="button" class="nav-btn" data-page="ind" id="nav-ind" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z" stroke-linejoin="round"/></svg>
-          <span data-i18n="nav_ind">Indicações</span>
+          <span data-i18n="nav_ind">Indicações</span><b class="nav-gift" id="nav-ind-gift" hidden title="Presente de Natal"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 17c-3-8-14-12-16-5-1 5 7 6 16 5zM32 17c3-8 14-12 16-5 1 5-7 6-16 5z" fill="#E8C46A" stroke="#7A5A2E" stroke-width="2"/><rect x="8" y="18" width="48" height="12" rx="2.5" fill="#C9A35E" stroke="#7A5A2E" stroke-width="2"/><rect x="12" y="30" width="40" height="27" rx="2" fill="#B8924F" stroke="#7A5A2E" stroke-width="2"/><rect x="28.5" y="18" width="7" height="39" fill="#0E2A18"/></svg></b>
         </button>
         <button type="button" class="nav-btn" data-page="account">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
@@ -378,7 +381,7 @@
         </button>
         <button type="button" class="nav-more" id="nav-more" aria-expanded="false" aria-controls="nav-sheet">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-          <span data-i18n="nav_more">Mais</span>
+          <span data-i18n="nav_more">Mais</span><b class="nav-gift" id="nav-more-gift" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 17c-3-8-14-12-16-5-1 5 7 6 16 5zM32 17c3-8 14-12 16-5 1 5-7 6-16 5z" fill="#E8C46A" stroke="#7A5A2E" stroke-width="2"/><rect x="8" y="18" width="48" height="12" rx="2.5" fill="#C9A35E" stroke="#7A5A2E" stroke-width="2"/><rect x="12" y="30" width="40" height="27" rx="2" fill="#B8924F" stroke="#7A5A2E" stroke-width="2"/><rect x="28.5" y="18" width="7" height="39" fill="#0E2A18"/></svg></b>
         </button>
       </nav>
       <div class="nav-sheet" id="nav-sheet" hidden>

@@ -736,6 +736,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     $("nt-arvore").hidden = !on;
     $("nt-gift").classList.toggle("aberto", ab);
     $("nt-gift-t").textContent = T(ab ? "nt_click2" : "nt_click");
+    // Presentinho no menu (no lugar do número): some quando o cliente abre o presente
+    $("nav-ind-gift").hidden = $("nav-more-gift").hidden = !on || ab;
     // Texto ao lado da árvore: antes de abrir, depois de abrir e depois de aderir; contagem até 31/12
     if (natal) {
       const ad = !!natal.aderiu_em, est = ad ? 2 : ab ? 1 : 0;
