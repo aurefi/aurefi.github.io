@@ -736,6 +736,17 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     $("nt-arvore").hidden = !on;
     $("nt-gift").classList.toggle("aberto", ab);
     $("nt-gift-t").textContent = T(ab ? "nt_click2" : "nt_click");
+    // Texto ao lado da árvore: antes de abrir, depois de abrir e depois de aderir; contagem até 31/12
+    if (natal) {
+      const ad = !!natal.aderiu_em, est = ad ? 2 : ab ? 1 : 0;
+      $("nt-h").textContent = T("nt_h" + est);
+      $("nt-d").textContent = T("nt_d" + est);
+      const dias = Math.round((new Date(NT_FIM + "T12:00:00") - new Date(hojeISO() + "T12:00:00")) / 864e5);
+      $("nt-prazo").hidden = ad || dias < 0;
+      $("nt-dias").hidden = dias === 0;
+      $("nt-dias").textContent = dias;
+      $("nt-prazo-t").textContent = dias === 0 ? T("nt_ult") : T(dias === 1 ? "nt_dia1" : est === 1 ? "nt_dias_ad" : "nt_dias");
+    }
     $("nav-ind").hidden = !parceiro && !on;
   }
   function renderNt(erro) {
