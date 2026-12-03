@@ -30,6 +30,7 @@ main{overflow-x:clip}
 @keyframes desce{0%,100%{transform:scaleY(.3);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
 .obj{position:absolute;left:0;top:0;z-index:3;will-change:transform;transform-origin:50% 50%}
 .obj{filter:drop-shadow(0 18px 24px rgba(0,0,0,.45)) drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.obj[data-obj=clipe],.obj[data-obj=caneta],.obj[data-obj=calculadora]{filter:drop-shadow(0 0 1px rgba(255,246,225,.55)) drop-shadow(0 0 14px rgba(230,201,135,.22)) drop-shadow(0 16px 20px rgba(0,0,0,.5))}
 /* pasta dourada */
 .pasta-fundo,.pasta-frente{position:absolute;left:0;top:0;will-change:transform}
 .pasta-fundo{z-index:2;background:linear-gradient(160deg,#C9A15A,#A9803C);border-radius:6px 14px 10px 10px;box-shadow:0 24px 40px rgba(19,31,28,.25)}
