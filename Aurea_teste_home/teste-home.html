@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste da home interativa · Aurea Financial</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,600;0,6..96,700;1,6..96,500;1,6..96,600&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+/* ===== Teste: home interativa ===== */
+:root{--ouro-claro:#EBD39A;--papel:#EFE7DA}
+main{overflow-x:clip}
+
+/* 1. Mesa de trabalho */
+.mesa{position:relative;height:165vh;background:var(--cream)}
+.mesa-palco{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;place-items:center}
+.mesa-txt{position:relative;z-index:5;text-align:center;max-width:1000px;padding:90px 24px 0;
+  opacity:clamp(0, calc(1 - (var(--p,0) - .68) * 3.2), 1);
+  transform:scale(calc(1 - var(--p,0) * .06));filter:blur(calc(max(0, var(--p,0) - .7) * 16px))}
+.mesa-txt h1{font:900 clamp(36px,5.4vw,80px)/.92 var(--sans);letter-spacing:-.02em;text-transform:uppercase;color:var(--ink)}
+.mesa-txt h1 em{display:block;font:italic 500 clamp(42px,6.3vw,94px)/1 var(--serif);text-transform:none;letter-spacing:-.01em;color:var(--brown);margin-top:.06em}
+.mesa-txt p{max-width:520px;margin:20px auto 26px;color:var(--muted)}
+.mesa-txt .ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.obj{position:absolute;z-index:2;width:var(--w);left:var(--x);top:var(--y);
+  transform:translate(calc(var(--dx) * var(--p,0) * .8vw), calc(var(--dy) * var(--p,0) * .8vh)) rotate(calc(var(--r) + var(--dr) * var(--p,0) * 1deg));
+  will-change:transform}
+.obj img{width:100%;filter:drop-shadow(0 14px 18px rgba(19,31,28,.22)) drop-shadow(0 2px 3px rgba(19,31,28,.18));
+  animation:entra 1.1s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes entra{from{opacity:0;transform:translate(var(--ex,0),var(--ey,-40px)) scale(1.12)}to{opacity:1;transform:none}}
+
+/* 2. Faixa escura + papel rasgado */
+.virada{background:var(--ink);color:var(--cream);text-align:center;padding:22vh 24px 16vh;position:relative;z-index:3;margin-top:-30vh}
+.virada h2{font:900 clamp(40px,6.6vw,96px)/.95 var(--sans);text-transform:uppercase;letter-spacing:-.02em;color:var(--ouro-claro)}
+.virada h2 em{display:block;font:italic 500 clamp(44px,7.4vw,108px)/1.02 var(--serif);text-transform:none;letter-spacing:-.01em}
+.virada p{max-width:600px;margin:34px auto 0;color:#D9D1C4;font-size:18px}
+.virada p b{color:#fff}
+.rv{opacity:0;transform:translateY(40px);transition:opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1)}
+.rv.on{opacity:1;transform:none}
+.rv:nth-child(2){transition-delay:.15s}.rv:nth-child(3){transition-delay:.3s}
+.rasgo{display:block;width:100%;height:clamp(70px,11vw,160px);margin-top:-1px;position:relative;z-index:2}
+.grade{background-color:var(--cream-2);
+  background-image:linear-gradient(rgba(19,31,28,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(19,31,28,.07) 1px,transparent 1px);
+  background-size:26px 26px}
+.grade-sec{margin-top:clamp(-160px,-11vw,-70px);padding:clamp(120px,16vw,220px) 24px 140px}
+.proxima{max-width:640px;margin:0 auto;border:2px dashed var(--soft);padding:48px 32px;text-align:center;background:rgba(251,243,232,.8)}
+.proxima h3{font:700 26px var(--sans);margin-bottom:10px}
+.proxima p{color:var(--muted)}
+
+/* 3. Pasta + texto gigante */
+.pasta{position:relative;height:clamp(110px,14vw,190px);margin-top:-40px}
+.aba{position:absolute;left:0;right:0;bottom:0;height:70%;border-radius:22px 22px 0 0}
+.aba::before{content:"";position:absolute;bottom:99%;left:var(--t);width:clamp(150px,20vw,300px);height:clamp(34px,4.2vw,60px);background:inherit;border-radius:20px 20px 0 0;
+  clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
+.aba.a1{background:#D9C7A4;bottom:46%;--t:12%}
+.aba.a2{background:var(--brown);bottom:26%;--t:36%}
+.aba.a3{background:#E9DCC9;bottom:12%;--t:4%}
+.aba.a4{background:var(--ink);bottom:0;height:30%;--t:20%}
+.gigante{background:var(--ink);color:var(--ouro-claro);padding:20px 3vw 18vh;position:relative;overflow:hidden}
+.gigante .linha{display:block;white-space:nowrap;font:900 clamp(48px,13.5vw,230px)/.9 var(--sans);letter-spacing:-.03em;text-transform:uppercase;
+  transform:translateX(calc((1 - var(--q,1)) * var(--sx) * 1vw));will-change:transform}
+.gigante .linha.fina{font-weight:400;letter-spacing:-.04em}
+.gigante .linha.ital{font:italic 500 clamp(56px,14vw,240px)/1 var(--serif);text-transform:none;text-align:right;letter-spacing:-.02em}
+.adesivo{position:absolute;z-index:3;width:var(--w);left:var(--x);top:var(--y);opacity:0;transform:scale(.4) rotate(calc(var(--r) - 30deg));
+  transition:opacity .35s ease, transform .6s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
+.adesivo.on{opacity:1;transform:scale(1) rotate(var(--r))}
+.gigante .fim{display:flex;gap:14px;flex-wrap:wrap;margin-top:7vh;padding-left:.5vw}
+.gigante .btn-cream:hover{color:var(--ink)}
+.gigante .btn-line{color:var(--cream);border-color:var(--cream)}
+.gigante .btn-line:hover{background:var(--cream);color:var(--ink)}
+.aviso-teste{position:fixed;left:12px;bottom:12px;z-index:60;background:var(--ink);color:var(--cream);font:600 12px var(--sans);padding:8px 12px;letter-spacing:.04em}
+
+@media (max-width:760px){
+  .obj.so-desk,.obj.o-caneta{display:none}
+  .mesa-txt{padding-top:70px}
+  .mesa-txt h1{font-size:9.6vw}.mesa-txt h1 em{font-size:11.5vw}
+  .mesa-txt .btn{padding:14px 20px}
+  .o-formulario{--x:-6% !important;--y:13% !important;--w:30vw !important}
+  .o-relatorio{--x:72% !important;--y:12% !important;--w:30vw !important}
+  .o-cafe{--x:-8% !important;--y:80% !important;--w:30vw !important}
+  .o-calculadora{--x:78% !important;--y:76% !important;--w:26vw !important}
+  .gigante{padding-bottom:12vh}
+  .gigante .linha{font-size:12.4vw}
+  .gigante .linha.ital{font-size:13vw}
+  .adesivo.a-dolar,.adesivo.a-postit{display:none}
+  .adesivo.a-selo{--x:70% !important;--y:-2% !important;--w:84px !important}
+  .adesivo.a-etiqueta{--x:2% !important;--y:30% !important;--w:80px !important}
+  .gigante .fim{margin-top:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  .mesa{height:auto}.mesa-palco{position:relative;min-height:100vh}
+  .mesa-txt,.obj,.gigante .linha{transform:none !important;opacity:1 !important;filter:none !important}
+  .obj img{animation:none}
+  .rv,.adesivo{opacity:1;transform:none;transition:none}
+  .adesivo{transform:rotate(var(--r))}
+}
+</style>
+</head>
+<body data-page="home">
+
+<div id="site-header"></div>
+
+<main>
+  <!-- 1. MESA DE TRABALHO -->
+  <section class="mesa" id="mesa">
+    <div class="mesa-palco">
+      <div class="mesa-txt">
+        <h1>Suas finanças em <em>perfeita ordem.</em></h1>
+        <p>Bookkeeping e imposto de renda para pequenas empresas nos EUA, com atendimento em português, inglês e espanhol.</p>
+        <div class="ctas">
+          <a class="btn btn-dark" href="contact.html">Agende uma ligação gratuita</a>
+          <a class="btn btn-line" href="https://wa.me/13259565160" target="_blank" rel="noopener">Fale no WhatsApp</a>
+        </div>
+      </div>
+      <!-- objetos: --x/--y posição, --w largura, --r giro, --dx/--dy para onde fogem ao rolar, --dr giro extra -->
+      <div class="obj o-caneta" style="--x:-2%;--y:8%;--w:15vw;--r:-24deg;--dx:-40;--dy:-30;--dr:-25;--ey:-80px;--d:.05s"><img data-obj="caneta" alt=""></div>
+      <div class="obj o-formulario" style="--x:9%;--y:12%;--w:16vw;--r:-8deg;--dx:-35;--dy:-45;--dr:-12;--d:.15s"><img data-obj="formulario" alt=""></div>
+      <div class="obj so-desk o-recibo" style="--x:3%;--y:52%;--w:10vw;--r:-14deg;--dx:-45;--dy:20;--dr:-20;--ex:-60px;--d:.25s"><img data-obj="recibo" alt=""></div>
+      <div class="obj o-cafe" style="--x:20%;--y:68%;--w:14vw;--r:6deg;--dx:-30;--dy:45;--dr:18;--ey:60px;--d:.35s"><img data-obj="cafe" alt=""></div>
+      <div class="obj o-relatorio" style="--x:78%;--y:6%;--w:15vw;--r:9deg;--dx:40;--dy:-40;--dr:16;--d:.1s"><img data-obj="relatorio" alt=""></div>
+      <div class="obj so-desk o-postit" style="--x:68%;--y:16%;--w:9vw;--r:-10deg;--dx:25;--dy:-55;--dr:-30;--d:.3s"><img data-obj="postit" alt=""></div>
+      <div class="obj o-calculadora" style="--x:82%;--y:56%;--w:13vw;--r:-16deg;--dx:45;--dy:35;--dr:-14;--ex:60px;--d:.2s"><img data-obj="calculadora" alt=""></div>
+      <div class="obj so-desk o-clipe" style="--x:70%;--y:76%;--w:6vw;--r:20deg;--dx:20;--dy:50;--dr:40;--ey:60px;--d:.4s"><img data-obj="clipe" alt=""></div>
+    </div>
+  </section>
+
+  <!-- 2. FAIXA ESCURA -->
+  <section class="virada">
+    <h2 class="rv">A maioria só aparece em abril.<em>A Aurea cuida do ano inteiro.</em></h2>
+    <p class="rv"><b>Extrato misturado, recibo perdido e susto na hora do imposto.</b> A gente organiza as suas contas todo mês no QuickBooks, para você saber quanto a empresa lucra e chegar na temporada de impostos com tudo pronto.</p>
+  </section>
+  <svg class="rasgo" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <filter id="texturaPapel" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".045 .09" numOctaves="4" seed="3" result="n"/>
+        <feDiffuseLighting in="n" surfaceScale="2.2" lighting-color="#F4EEE4" result="l"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting>
+        <feComposite in="l" in2="SourceGraphic" operator="in"/>
+      </filter>
+      <filter id="sombraPapel"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#131F1C" flood-opacity=".25"/></filter>
+    </defs>
+    <path d="M0 0 L1440 0 L1440 34.3 L1440 34.3 L1419 32.1 L1413 32.4 L1398 27.7 L1389 32.0 L1380 35.0 L1374 32.0 L1365 35.7 L1350 38.3 L1338 40.4 L1332 40.7 L1317 38.2 L1305 45.9 L1296 43.5 L1287 43.0 L1278 53.0 L1269 51.2 L1260 54.1 L1254 50.4 L1245 53.4 L1233 60.3 L1218 61.7 L1209 64.5 L1194 58.8 L1188 67.2 L1179 64.5 L1173 61.8 L1158 57.4 L1146 59.9 L1137 59.5 L1128 62.8 L1122 61.4 L1116 60.5 L1104 56.1 L1098 56.9 L1083 52.9 L1074 51.2 L1068 49.5 L1056 57.7 L1044 52.7 L1032 55.5 L1023 53.8 L1011 59.9 L1005 54.2 L990 54.4 L981 60.9 L966 63.6 L957 63.2 L945 63.7 L936 63.1 L927 65.6 L915 68.3 L909 71.4 L897 69.6 L891 63.6 L879 71.1 L870 66.3 L861 65.1 L849 66.3 L843 58.9 L831 60.6 L816 61.2 L810 56.2 L798 58.1 L786 47.4 L771 51.0 L765 47.1 L753 43.8 L744 36.9 L738 41.8 L726 35.7 L711 42.2 L705 32.7 L690 32.4 L675 35.3 L660 36.4 L654 41.7 L642 39.2 L630 35.7 L624 37.4 L615 35.8 L606 38.8 L597 38.0 L588 47.3 L573 45.4 L561 45.9 L549 47.4 L534 47.0 L522 41.4 L507 36.7 L492 37.8 L477 39.0 L468 37.9 L459 33.8 L453 31.5 L438 26.2 L426 33.2 L411 26.0 L396 28.9 L384 23.2 L378 29.6 L363 33.0 L357 25.0 L342 32.1 L330 31.6 L318 38.1 L312 36.0 L297 36.7 L285 39.6 L270 42.6 L264 48.7 L252 52.3 L240 52.4 L228 49.8 L219 57.9 L210 54.5 L195 57.6 L180 59.7 L165 56.6 L156 56.9 L150 54.6 L141 51.3 L132 55.1 L120 53.9 L111 50.7 L102 47.6 L93 47.0 L78 51.5 L72 54.9 L66 46.1 L51 46.6 L42 50.2 L27 47.6 L18 57.0 L12 52.4 L6 50.3 L0 51.9 Z" fill="#131F1C"/>
+    <g filter="url(#sombraPapel)"><path d="M0 51.9 L0 51.9 L6 50.3 L12 52.4 L18 57.0 L27 47.6 L42 50.2 L51 46.6 L66 46.1 L72 54.9 L78 51.5 L93 47.0 L102 47.6 L111 50.7 L120 53.9 L132 55.1 L141 51.3 L150 54.6 L156 56.9 L165 56.6 L180 59.7 L195 57.6 L210 54.5 L219 57.9 L228 49.8 L240 52.4 L252 52.3 L264 48.7 L270 42.6 L285 39.6 L297 36.7 L312 36.0 L318 38.1 L330 31.6 L342 32.1 L357 25.0 L363 33.0 L378 29.6 L384 23.2 L396 28.9 L411 26.0 L426 33.2 L438 26.2 L453 31.5 L459 33.8 L468 37.9 L477 39.0 L492 37.8 L507 36.7 L522 41.4 L534 47.0 L549 47.4 L561 45.9 L573 45.4 L588 47.3 L597 38.0 L606 38.8 L615 35.8 L624 37.4 L630 35.7 L642 39.2 L654 41.7 L660 36.4 L675 35.3 L690 32.4 L705 32.7 L711 42.2 L726 35.7 L738 41.8 L744 36.9 L753 43.8 L765 47.1 L771 51.0 L786 47.4 L798 58.1 L810 56.2 L816 61.2 L831 60.6 L843 58.9 L849 66.3 L861 65.1 L870 66.3 L879 71.1 L891 63.6 L897 69.6 L909 71.4 L915 68.3 L927 65.6 L936 63.1 L945 63.7 L957 63.2 L966 63.6 L981 60.9 L990 54.4 L1005 54.2 L1011 59.9 L1023 53.8 L1032 55.5 L1044 52.7 L1056 57.7 L1068 49.5 L1074 51.2 L1083 52.9 L1098 56.9 L1104 56.1 L1116 60.5 L1122 61.4 L1128 62.8 L1137 59.5 L1146 59.9 L1158 57.4 L1173 61.8 L1179 64.5 L1188 67.2 L1194 58.8 L1209 64.5 L1218 61.7 L1233 60.3 L1245 53.4 L1254 50.4 L1260 54.1 L1269 51.2 L1278 53.0 L1287 43.0 L1296 43.5 L1305 45.9 L1317 38.2 L1332 40.7 L1338 40.4 L1350 38.3 L1365 35.7 L1374 32.0 L1380 35.0 L1389 32.0 L1398 27.7 L1413 32.4 L1419 32.1 L1440 34.3 L1440 75.11778396365855 L1419 59.51445631168012 L1413 60.99637162301765 L1398 54.787770735768724 L1389 64.95104360310464 L1380 69.09395417413683 L1374 70.7195389777003 L1365 75.83450803292456 L1350 80.945730865289 L1338 73.25409250834949 L1332 86.34881080829595 L1317 77.95483471381382 L1305 82.0337190431033 L1296 77.36172151123172 L1287 85.69227866660445 L1278 88.90003146915231 L1269 85.84355171568832 L1260 96.47840280683428 L1254 78.52562690054182 L1245 98.09285679564707 L1233 95.79521277035468 L1218 91.48912992987557 L1209 101.52098256022506 L1194 99.46160766864627 L1188 93.50692234910039 L1179 95.50897512390455 L1173 88.16326214589164 L1158 90.34002044255718 L1146 89.45799768425857 L1137 95.50177199723679 L1128 94.59921669448715 L1122 102.58996509997122 L1116 92.60010795758453 L1104 88.33984808156953 L1098 86.93536497536999 L1083 79.90759434419064 L1074 80.42898183195223 L1068 77.68902930158568 L1056 88.46872338922708 L1044 89.23830053054344 L1032 84.08449599790657 L1023 85.15719493354908 L1011 104.43338568142454 L1005 91.26128236916071 L990 87.18303554569272 L981 95.9754704194585 L966 106.85549938107692 L957 90.53245069748922 L945 106.82457272744298 L936 90.77485052469036 L927 107.63257183142778 L915 106.98879012593119 L909 116.16699418080326 L897 97.0482818944638 L891 98.10634081591445 L879 110.86411142697096 L870 93.45053024881892 L861 92.88924415693614 L849 106.30834893093235 L843 96.31189850786507 L831 104.98343017023544 L816 90.18735894808157 L810 87.37218029587683 L798 100.47957959562564 L786 91.62827632367217 L771 85.44508362555322 L765 75.69111118611355 L753 75.20892195042617 L744 78.47994860135785 L738 68.59176379828135 L726 67.0112854468704 L711 70.29559188545663 L705 78.13391917294149 L690 74.16726112195161 L675 81.00166488268198 L660 63.685815851815036 L654 77.94524568926911 L642 77.67854147783729 L630 68.32995778283981 L624 63.76163961654075 L615 70.60916203605404 L606 75.88100495616655 L597 64.38965856104787 L588 87.74301670282371 L573 77.77051136675388 L561 75.81489332267861 L549 80.1823228867764 L534 83.31210115608718 L522 76.03043635995277 L507 65.92932119761758 L492 80.44889338965895 L477 84.79742909488573 L468 73.6452154998176 L459 67.76513749434544 L453 76.55008257837973 L438 56.591756616038396 L426 78.55089565332767 L411 69.65665667314151 L396 57.75957995848474 L384 62.40513030382742 L378 69.92239765576392 L363 62.08893247537384 L357 68.94052865757533 L342 73.7787203434631 L330 70.98944290619792 L318 65.56241533945348 L312 66.81277516906539 L297 64.15092199312977 L285 74.44236176550086 L270 71.03243908768361 L264 77.44268871793703 L252 95.0999956678641 L240 97.26534068026967 L228 86.9902761299543 L219 89.09184588235381 L210 99.34361176607152 L195 101.13070963561188 L180 99.68435764360572 L165 101.43002255077002 L156 92.4607263606417 L150 91.26570875158342 L141 86.34691584529818 L132 94.95462005096459 L120 90.14322944870639 L111 86.81106261702443 L102 85.8505576868892 L93 81.86496787154877 L78 95.74976072659624 L72 96.09986285180034 L66 83.33458773312952 L51 82.7542798358464 L42 91.64522197510976 L27 79.13834140929563 L18 87.9698864208618 L12 89.60592267167905 L6 78.42218834209856 L0 93.5854495073095 Z" fill="#EFE7DA" filter="url(#texturaPapel)"/></g>
+  </svg>
+
+  <!-- espaço das seções de serviço (próxima etapa) -->
+  <section class="grade grade-sec">
+    <div class="proxima">
+      <h3>Aqui entram os serviços animados</h3>
+      <p>Próxima etapa: Bookkeeping (o extrato bagunçado se organiza sozinho em categorias), Imposto de renda (o formulário se preenche) e Folha de pagamento.</p>
+    </div>
+  </section>
+
+  <!-- 3. PASTA + TEXTO GIGANTE -->
+  <div class="pasta grade" aria-hidden="true"><div class="aba a1"></div><div class="aba a2"></div><div class="aba a3"></div><div class="aba a4"></div></div>
+  <section class="gigante" id="gigante">
+    <span class="linha" style="--sx:-30">Organizado,</span>
+    <span class="linha fina" style="--sx:30">declarado</span>
+    <span class="linha ital" style="--sx:-20">e em português.</span>
+    <img class="adesivo a-selo" data-obj="selo" data-tipo="adesivo" alt="" style="--x:63%;--y:3%;--w:clamp(90px,13vw,200px);--r:12deg">
+    <img class="adesivo a-etiqueta" data-obj="etiqueta" data-tipo="adesivo" alt="" style="--x:4%;--y:44%;--w:clamp(90px,12vw,190px);--r:-14deg">
+    <img class="adesivo a-dolar" data-obj="dolar" data-tipo="adesivo" alt="" style="--x:30%;--y:52%;--w:clamp(110px,15vw,240px);--r:8deg">
+    <img class="adesivo a-postit" data-obj="postit" data-tipo="adesivo" alt="" style="--x:84%;--y:30%;--w:clamp(80px,10vw,160px);--r:-6deg">
+    <div class="fim">
+      <a class="btn btn-cream" href="contact.html">Agende uma ligação gratuita</a>
+      <a class="btn btn-line" href="orcamento-impostos.html">Orçamento de imposto de renda</a>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+<div class="aviso-teste">PÁGINA DE TESTE</div>
+
+<script src="main.js"></script>
+<script>
+(function () {
+  /* Imagens: usa a foto .png se existir; senão, o desenho provisório .svg */
+  document.querySelectorAll("img[data-obj]").forEach(img => {
+    const base = "img/" + (img.dataset.tipo === "adesivo" ? "adesivo-" : "mesa-") + img.dataset.obj;
+    img.onerror = () => { img.onerror = null; img.src = base + ".svg"; };
+    img.src = base + ".png";
+  });
+
+  const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mesa = document.getElementById("mesa"), gig = document.getElementById("gigante");
+  const limita = v => Math.min(1, Math.max(0, v));
+  let pedido = false;
+  function atualizar() {
+    pedido = false;
+    const r = mesa.getBoundingClientRect();
+    mesa.style.setProperty("--p", limita(-r.top / (r.height - innerHeight)).toFixed(4));
+    const g = gig.getBoundingClientRect();
+    gig.style.setProperty("--q", limita((innerHeight - g.top) / (innerHeight * .9)).toFixed(4));
+  }
+  if (!parado) {
+    addEventListener("scroll", () => { if (!pedido) { pedido = true; requestAnimationFrame(atualizar); } }, { passive: true });
+    addEventListener("resize", atualizar);
+    atualizar();
+  }
+
+  /* Textos e adesivos que aparecem ao chegar na tela */
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    if (e.target.classList.contains("gigante")) {
+      e.target.querySelectorAll(".adesivo").forEach((a, i) => setTimeout(() => a.classList.add("on"), 250 + i * 220));
+    } else e.target.classList.add("on");
+    io.unobserve(e.target);
+  }), { threshold: .35 });
+  document.querySelectorAll(".rv, .gigante").forEach(el => io.observe(el));
+})();
+</script>
+</body>
+</html>
