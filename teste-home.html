@@ -16,19 +16,19 @@
 main{overflow-x:clip}
 
 /* ---------- 1. A bagunça se organiza ---------- */
-.mesa{position:relative;height:300vh;background:var(--cream)}
+.mesa{position:relative;height:300vh;background:radial-gradient(ellipse 80% 70% at 50% 55%,#EFE2CC 0%,#E4D2B5 70%,#DCC7A6 100%)}
 .palco{position:sticky;top:0;height:100vh;overflow:hidden}
 .titulo{position:absolute;left:0;right:0;top:50%;transform:translateY(-38%);z-index:6;text-align:center;padding:0 24px;pointer-events:none}
 .titulo>*{pointer-events:auto}
 .titulo h1{font:600 clamp(40px,6.2vw,96px)/1.02 var(--serif);color:var(--ink);letter-spacing:-.01em}
 .titulo h1 em{font-style:italic;font-weight:500;color:var(--brown)}
-.titulo p{max-width:520px;margin:20px auto 26px;color:var(--muted)}
+.titulo p{max-width:540px;margin:20px auto 26px;color:#3A3A34;font-weight:500}
 .titulo .ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .dica{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:6px}
 .dica::after{content:"";width:1px;height:28px;background:var(--gold);animation:desce 1.6s ease-in-out infinite}
 @keyframes desce{0%,100%{transform:scaleY(.3);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
 .obj{position:absolute;left:0;top:0;z-index:3;will-change:transform;transform-origin:50% 50%}
-.obj img{width:100%;filter:drop-shadow(0 12px 16px rgba(19,31,28,.2)) drop-shadow(0 2px 3px rgba(19,31,28,.16))}
+.obj{filter:drop-shadow(0 16px 22px rgba(19,31,28,.28)) drop-shadow(0 2px 4px rgba(19,31,28,.25))}
 /* pasta dourada */
 .pasta-fundo,.pasta-frente{position:absolute;left:0;top:0;will-change:transform}
 .pasta-fundo{z-index:2;background:linear-gradient(160deg,#C9A15A,#A9803C);border-radius:6px 14px 10px 10px;box-shadow:0 24px 40px rgba(19,31,28,.25)}
@@ -39,7 +39,7 @@ main{overflow-x:clip}
 .fim-mesa{position:absolute;left:0;right:0;z-index:6;text-align:center;opacity:0;padding:0 24px}
 .fim-mesa h2{font:600 clamp(34px,4.6vw,64px)/1.05 var(--serif);color:var(--ink)}
 .fim-mesa h2 em{font-style:italic;font-weight:500;color:var(--brown)}
-.fim-mesa p{color:var(--muted);margin-top:8px}
+.fim-mesa p{color:#3A3A34;font-weight:500;margin-top:8px}
 
 /* ---------- 2. A régua dourada ---------- */
 .livro{background:var(--ink);color:var(--cream);padding:18vh 24px 20vh;text-align:center}
@@ -52,7 +52,7 @@ main{overflow-x:clip}
 .livro h2 em{display:block;font-style:italic;font-weight:500;color:var(--cream)}
 .razao{max-width:560px;margin:8vh auto 0;text-align:left;font-size:17px}
 .razao .lin{display:flex;align-items:baseline;gap:10px;padding:12px 2px;color:#D9D1C4}
-.razao .lin span:nth-child(2){flex:1;border-bottom:1px dotted rgba(230,201,135,.45);transform:translateY(-4px)}
+.razao .lin>span:nth-child(2){flex:1;border-bottom:1px dotted rgba(230,201,135,.45);transform:translateY(-4px)}
 .razao .lin b{color:var(--ouro-claro);font-weight:600}
 .razao .total-regua{height:8px;border-top:2px solid var(--ouro);border-bottom:1px solid var(--ouro);margin:6px 0 4px;transform:scaleX(0);transform-origin:left;transition:transform 1s cubic-bezier(.6,0,.2,1)}
 .razao .total{font:600 22px var(--serif);color:var(--cream)}
@@ -70,12 +70,12 @@ main{overflow-x:clip}
 /* ---------- 3. Os carimbos ---------- */
 .carimbos{position:relative;height:240vh;background:var(--ink)}
 .carimbos .palco{display:grid;place-items:center}
-.doc{position:relative;z-index:3;width:min(520px,84vw);background:#FBF6EC;color:var(--ink);padding:34px 36px 130px;box-shadow:0 30px 60px rgba(0,0,0,.45);transform:rotate(-1.5deg)}
+.doc{position:relative;z-index:3;width:min(520px,84vw);background:#FBF6EC;color:var(--ink);padding:34px 36px 200px;box-shadow:0 30px 60px rgba(0,0,0,.45);transform:rotate(-1.5deg)}
 .doc.bate{animation:bate .28s ease-out}
 @keyframes bate{0%{transform:rotate(-1.5deg) translateY(0)}35%{transform:rotate(-1.2deg) translateY(5px) scale(.992)}100%{transform:rotate(-1.5deg)}}
 .doc .cab{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ouro);padding-bottom:10px}
 .doc .cab strong{font:600 22px var(--serif)}
-.doc .cab span{font:500 12px var(--sans);color:var(--muted);letter-spacing:.06em}
+.doc .cab>span{font:500 12px var(--sans);color:var(--muted);letter-spacing:.06em}
 .doc ul{list-style:none;margin:18px 0 0}
 .doc li{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .doc li b{font-weight:600}
@@ -84,10 +84,10 @@ main{overflow-x:clip}
   border:4px solid var(--c);outline:2px solid var(--c);outline-offset:4px;padding:10px 16px;border-radius:4px;white-space:nowrap;
   opacity:0;transform:rotate(var(--r)) scale(2.3);transition:opacity .12s ease, transform .22s cubic-bezier(.2,.9,.3,1.2);
   mix-blend-mode:multiply;
-  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 2.1'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)'/%3E%3C/svg%3E");
-  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 2.1'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)'/%3E%3C/svg%3E")}
-.carimbo.on{opacity:.9;transform:rotate(var(--r)) scale(1)}
-.carimbo.ouro{--c:#A07A30;mix-blend-mode:normal;text-shadow:0 1px 0 rgba(255,240,200,.5)}
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.3 1.75'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.3 1.75'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23f)'/%3E%3C/svg%3E")}
+.carimbo.on{opacity:1;transform:rotate(var(--r)) scale(1)}
+.carimbo.ouro{--c:#8F6B24;mix-blend-mode:normal;text-shadow:0 1px 0 rgba(255,240,200,.5)}
 .enfeite{position:absolute;z-index:2;width:var(--w);left:var(--x);top:var(--y);transform:rotate(var(--r));filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
 .fecho{background:var(--ink);color:var(--cream);text-align:center;padding:0 24px 18vh}
 .fecho h2{font:600 clamp(32px,4.4vw,60px)/1.1 var(--serif);color:var(--ouro-claro)}
@@ -104,10 +104,10 @@ main{overflow-x:clip}
   .enfeite.so-desk{display:none}
   .doc{padding:24px 22px 30px}
   .doc li{font-size:14px}
-  .doc{padding-bottom:120px}
+  .doc{padding-bottom:190px}
+  .carimbo[data-em='.40']{--x:44% !important}
   .enfeite{--y:13% !important}
   .carimbo{font-size:15px;padding:8px 12px}
-  .carimbo:first-of-type{--x:30% !important;--y:-3% !important}
 }
 @media (prefers-reduced-motion:reduce){
   .mesa,.carimbos{height:auto}
@@ -129,14 +129,14 @@ main{overflow-x:clip}
   <section class="mesa" id="mesa">
     <div class="palco" id="palcoMesa">
       <div class="titulo" id="titulo">
-        <h1>Suas finanças em <em>perfeita ordem.</em></h1>
-        <p>Bookkeeping e imposto de renda para pequenas empresas nos EUA, com atendimento em português, inglês e espanhol.</p>
+        <h1><span data-show="pt">Suas finanças em <em>perfeita ordem.</em></span><span data-show="en">Your finances in <em>perfect order.</em></span></h1>
+        <p><span data-show="pt">Bookkeeping e imposto de renda para pequenas empresas nos EUA, com atendimento em português, inglês e espanhol.</span><span data-show="en">Bookkeeping and tax preparation for small businesses in the US, in English, Portuguese and Spanish.</span></p>
         <div class="ctas">
-          <a class="btn btn-dark" href="contact.html">Agende uma ligação gratuita</a>
-          <a class="btn btn-line" href="https://wa.me/13259565160" target="_blank" rel="noopener">Fale no WhatsApp</a>
+          <a class="btn btn-dark" href="contact.html"><span data-show="pt">Agende uma ligação gratuita</span><span data-show="en">Book a free call</span></a>
+          <a class="btn btn-line" href="https://wa.me/13259565160" target="_blank" rel="noopener"><span data-show="pt">Fale no WhatsApp</span><span data-show="en">Chat on WhatsApp</span></a>
         </div>
       </div>
-      <div class="dica" id="dica">Role para organizar</div>
+      <div class="dica" id="dica"><span data-show="pt">Role para organizar</span><span data-show="en">Scroll to organize</span></div>
 
       <div class="pasta-fundo" id="pastaFundo"></div>
       <img class="obj" data-obj="formulario" alt="">
@@ -148,13 +148,13 @@ main{overflow-x:clip}
       <img class="obj" data-obj="cafe" alt="">
       <img class="obj" data-obj="caneta" alt="">
       <div class="pasta-frente" id="pastaFrente">
-        <span class="etiqueta-pasta">Novembro · 2026</span>
+        <span class="etiqueta-pasta"><span data-show="pt">Novembro · 2026</span><span data-show="en">November · 2026</span></span>
         <img class="selo-pasta" id="seloPasta" data-obj="selo" data-tipo="adesivo" alt="">
       </div>
 
       <div class="fim-mesa" id="fimMesa">
-        <h2>Tudo em <em>perfeita ordem.</em></h2>
-        <p>Todo mês, organizado e entregue em português.</p>
+        <h2><span data-show="pt">Tudo em <em>perfeita ordem.</em></span><span data-show="en">All in <em>perfect order.</em></span></h2>
+        <p><span data-show="pt">Todo mês, organizado e entregue em português.</span><span data-show="en">Organized and delivered every month, on time.</span></p>
       </div>
     </div>
   </section>
@@ -162,21 +162,21 @@ main{overflow-x:clip}
   <!-- 2. A RÉGUA DOURADA -->
   <section class="livro">
     <div class="regua" id="regua"><i></i><b></b><i></i></div>
-    <h2 class="vem" id="fraseLivro">Do recibo amassado ao relatório pronto.<em>Todo mês, em português.</em></h2>
+    <h2 class="vem" id="fraseLivro"><span data-show="pt">Do recibo amassado ao relatório pronto.<em>Todo mês, em português.</em></span><span data-show="en">From crumpled receipt to finished report.<em>Every month, on time.</em></span></h2>
     <div class="razao" id="razao">
-      <div class="lin vem" style="transition-delay:.0s"><span>Contas bancárias conciliadas</span><span></span><b>✓</b></div>
-      <div class="lin vem" style="transition-delay:.25s"><span>Despesas categorizadas no QuickBooks</span><span></span><b>✓</b></div>
-      <div class="lin vem" style="transition-delay:.5s"><span>Relatório do mês explicado</span><span></span><b>✓</b></div>
+      <div class="lin vem" style="transition-delay:.0s"><span><span data-show="pt">Contas bancárias conciliadas</span><span data-show="en">Bank accounts reconciled</span></span><span></span><b>✓</b></div>
+      <div class="lin vem" style="transition-delay:.25s"><span><span data-show="pt">Despesas categorizadas no QuickBooks</span><span data-show="en">Expenses categorized in QuickBooks</span></span><span></span><b>✓</b></div>
+      <div class="lin vem" style="transition-delay:.5s"><span><span data-show="pt">Relatório do mês explicado</span><span data-show="en">Monthly report explained</span></span><span></span><b>✓</b></div>
       <div class="total-regua" style="transition-delay:.85s"></div>
-      <div class="lin total vem" style="transition-delay:1.5s"><span>Total</span><span></span><b>em ordem</b></div>
+      <div class="lin total vem" style="transition-delay:1.5s"><span>Total</span><span></span><b><span data-show="pt">em ordem</span><span data-show="en">in order</span></b></div>
     </div>
   </section>
 
   <!-- espaço das seções de serviço (próxima etapa) -->
   <section class="servicos-teste">
     <div class="proxima">
-      <h3>Aqui entram os serviços animados</h3>
-      <p>Próxima etapa: Bookkeeping, Imposto de renda e Folha de pagamento, cada um com a sua animação.</p>
+      <h3><span data-show="pt">Aqui entram os serviços animados</span><span data-show="en">Animated services go here</span></h3>
+      <p><span data-show="pt">Próxima etapa: Bookkeeping, Imposto de renda e Folha de pagamento, cada um com a sua animação.</span><span data-show="en">Next step: Bookkeeping, Tax preparation and Payroll, each with its own animation.</span></p>
     </div>
   </section>
 
@@ -188,26 +188,26 @@ main{overflow-x:clip}
       <img class="enfeite" data-obj="etiqueta" data-tipo="adesivo" alt="" style="--x:74%;--y:17%;--w:clamp(90px,12vw,190px);--r:10deg">
       <img class="enfeite so-desk" data-obj="postit" data-tipo="adesivo" alt="" style="--x:78%;--y:58%;--w:clamp(90px,11vw,170px);--r:-7deg">
       <div class="doc" id="doc">
-        <div class="cab"><strong>Fechamento do mês</strong><span>NOV · 2026</span></div>
+        <div class="cab"><strong><span data-show="pt">Fechamento do mês</span><span data-show="en">Month-end close</span></strong><span>NOV · 2026</span></div>
         <ul>
-          <li><span>Extratos bancários</span><b>Conciliados</b></li>
-          <li><span>Cartões de crédito</span><b>Conciliados</b></li>
-          <li><span>Recibos e despesas</span><b>Categorizados</b></li>
-          <li><span>Lucro e prejuízo</span><b>Entregue</b></li>
-          <li><span>Pendências</span><b>Nenhuma</b></li>
+          <li><span><span data-show="pt">Extratos bancários</span><span data-show="en">Bank statements</span></span><b><span data-show="pt">Conciliados</span><span data-show="en">Reconciled</span></b></li>
+          <li><span><span data-show="pt">Cartões de crédito</span><span data-show="en">Credit cards</span></span><b><span data-show="pt">Conciliados</span><span data-show="en">Reconciled</span></b></li>
+          <li><span><span data-show="pt">Recibos e despesas</span><span data-show="en">Receipts and expenses</span></span><b><span data-show="pt">Categorizados</span><span data-show="en">Categorized</span></b></li>
+          <li><span><span data-show="pt">Lucro e prejuízo</span><span data-show="en">Profit &amp; Loss</span></span><b><span data-show="pt">Entregue</span><span data-show="en">Delivered</span></b></li>
+          <li><span><span data-show="pt">Pendências</span><span data-show="en">Open items</span></span><b><span data-show="pt">Nenhuma</span><span data-show="en">None</span></b></li>
         </ul>
-        <div class="ass"><span>Preparado por Aurea Financial</span><span>Revisado ✓</span></div>
-        <span class="carimbo" data-em=".18" style="--x:50%;--y:-4%;--r:8deg;--c:#1F4A3A">Organizado</span>
-        <span class="carimbo" data-em=".40" style="--x:5%;--y:76%;--r:-7deg;--c:#8A2E24">Declarado</span>
-        <span class="carimbo ouro" data-em=".62" style="--x:40%;--y:86%;--r:4deg">Em português</span>
+        <div class="ass"><span><span data-show="pt">Preparado por Aurea Financial</span><span data-show="en">Prepared by Aurea Financial</span></span><span><span data-show="pt">Revisado ✓</span><span data-show="en">Reviewed ✓</span></span></div>
+        <span class="carimbo" data-em=".18" style="--x:6%;--y:67%;--r:-6deg;--c:#1F4A3A"><span data-show="pt">Organizado</span><span data-show="en">Organized</span></span>
+        <span class="carimbo" data-em=".40" style="--x:52%;--y:72%;--r:7deg;--c:#8A2E24"><span data-show="pt">Declarado</span><span data-show="en">Filed</span></span>
+        <span class="carimbo ouro" data-em=".62" style="--x:18%;--y:84%;--r:-3deg"><span data-show="pt">Em português</span><span data-show="en">On time</span></span>
       </div>
     </div>
   </section>
   <section class="fecho">
-    <h2>Seu próximo fechamento <em>pode ser assim.</em></h2>
+    <h2><span data-show="pt">Seu próximo fechamento <em>pode ser assim.</em></span><span data-show="en">Your next month-end <em>can look like this.</em></span></h2>
     <div class="ctas">
-      <a class="btn btn-cream" href="contact.html">Agende uma ligação gratuita</a>
-      <a class="btn btn-line" href="orcamento-impostos.html">Orçamento de imposto de renda</a>
+      <a class="btn btn-cream" href="contact.html"><span data-show="pt">Agende uma ligação gratuita</span><span data-show="en">Book a free call</span></a>
+      <a class="btn btn-line" href="orcamento-impostos.html"><span data-show="pt">Orçamento de imposto de renda</span><span data-show="en">Tax preparation quote</span></a>
     </div>
   </section>
 </main>
