@@ -151,6 +151,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     await loadTx();
     await loadDuvidas();
     await loadAlertas();
+    await loadNatal();
     await loadInd();
   }
 
@@ -172,7 +173,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
 
   // ---------- Navegação ----------
   function go(p) {
-    if (p === "ind" && !parceiro) p = "dash";   // aba só existe para parceiros
+    if (p === "ind" && !parceiro && !ntTem()) p = "dash";   // aba só existe para parceiros e para quem tem o presente de Natal
     page = p;
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("on", b.dataset.page === p));
     if (typeof maisOn === "function") maisOn();
@@ -708,17 +709,109 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   const escH = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const somenteLeitura = () => document.body.classList.contains("admin-view");
 
+  // ---------- Campanha de Natal 2026: presente no portal (só quem está na tabela natal_presente) ----------
+  // Aparece até 31/12/2026 (ou com ?natal=1 para testar). Quem aderiu continua com tudo na aba Indicações, sem prazo.
+  let natal = null, ntFoco = null;
+  const NT_FIM = "2026-12-31";
+  const ntNoAr = () => /[?&]natal=1\b/.test(location.search) || hojeISO() <= NT_FIM;
+  const ntMes = iso => { const [y, m] = iso.split("-").map(Number); return new Date(y, m, 1).toLocaleDateString(locale(), { month: "long", year: "numeric" }); };   // mês seguinte ao fim do fundador
+  try { if (/[?&]presente=1\b/.test(location.search)) sessionStorage.setItem("aurea_presente", "1"); } catch (e) {}
+  async function loadNatal() {
+    natal = null;
+    try {
+      const r = await sb.from("natal_presente").select("cliente_email,slug,nome,empresa,fundador_ate,aberto_em,aderiu_em").eq("cliente_email", folder).maybeSingle();
+      if (!r.error && r.data) natal = r.data;
+    } catch (e) { /* tabela ainda não existe */ }
+    ntSync();
+    if (!somenteLeitura()) {
+      let pedido = false; try { pedido = sessionStorage.getItem("aurea_presente") === "1"; sessionStorage.removeItem("aurea_presente"); } catch (e) {}
+      if (pedido && ntTem()) setTimeout(() => swap(() => go("ind")), 300);   // link do e-mail: depois do login, vai direto para a árvore
+    }
+  }
+  // O presente fica embaixo da árvore, na aba Indicações; o cartão do Painel leva até lá
+  const ntTem = () => !!natal && ntNoAr();
+  function ntSync() {
+    const on = ntTem(), ab = !!(natal && natal.aberto_em);
+    $("nt-card").hidden = !on || ab;
+    $("nt-arvore").hidden = !on;
+    $("nt-gift").classList.toggle("aberto", ab);
+    $("nt-gift-t").textContent = T(ab ? "nt_click2" : "nt_click");
+    $("nav-ind").hidden = !parceiro && !on;
+  }
+  function renderNt(erro) {
+    const ro = somenteLeitura(), b = $("nt-body");
+    if (natal.aderiu_em && parceiro && ntUsado()) {
+      const p = ntPrimeiro();
+      b.innerHTML = `<p class="nt-ok">${T("nt_in").replace("{d}", dataLonga(natal.aderiu_em.slice(0, 10)))}</p><p>${T("nt_usado").replace("{n}", escH(p.nome)).replace("{x}", ntExt(p))}</p>`
+        + `<button type="button" class="nt-btn" id="nt-go">${T("nt_go_ind")}</button>`;
+    } else if (natal.aderiu_em) {
+      const u = ntLink((parceiro && parceiro.slug) || natal.slug);
+      b.innerHTML = `<p class="nt-ok">${T("nt_in").replace("{d}", dataLonga(natal.aderiu_em.slice(0, 10)))}</p><p>${T("nt_share")}</p>
+        <div class="ind-link"><input type="text" readonly id="nt-url" value="${escH(u)}" aria-label="Link"><button class="btn btn-gold sm" type="button" id="nt-copy">${T("ind_copy")}</button>
+        <a class="btn btn-line sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(T("nt_wa_msg").replace("{u}", u))}">${T("ind_wa")}</a></div>
+        <p class="ind-ok" id="nt-copied" hidden>${T("ind_copied")}</p>`
+        + (parceiro ? `<button type="button" class="nt-btn" id="nt-go">${T("nt_go_ind")}</button>` : "");
+    } else {
+      b.innerHTML = `<p>${T("nt_p1")}</p><p class="nt-dest">${T("nt_p2")}</p><p>${natal.fundador_ate ? T("nt_p3d").replace("{m}", ntMes(natal.fundador_ate)) : T("nt_p3")}</p>
+        <button type="button" class="nt-btn" id="nt-join"${ro ? " disabled" : ""}>${T("nt_join")}</button>`
+        + (ro ? `<p class="nt-fine">${T("nt_adm")}</p>` : "") + (erro ? `<p class="nt-err" role="alert">${erro}</p>` : "")
+        + `<p class="nt-fine">${T("nt_fine")}</p>`;
+    }
+  }
+  function ntAbrir() {
+    if (!natal) return;
+    renderNt();
+    ntFoco = document.activeElement;
+    $("nt-ov").hidden = false; document.body.style.overflow = "hidden";
+    $("nt-x").focus();
+    if (!natal.aberto_em && !somenteLeitura()) {
+      natal.aberto_em = new Date().toISOString(); ntSync();
+      sb.rpc("natal_abrir").then(() => {}, () => {});
+    }
+  }
+  function ntFechar() {
+    $("nt-ov").hidden = true; document.body.style.overflow = "";
+    if (ntFoco && ntFoco.focus) ntFoco.focus();
+  }
+  $("nt-gift").addEventListener("click", ntAbrir);
+  $("nt-card").addEventListener("click", () => swap(() => go("ind")));
+  $("nt-x").addEventListener("click", ntFechar);
+  $("nt-ov").addEventListener("click", e => { if (e.target === $("nt-ov")) ntFechar(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("nt-ov").hidden) ntFechar(); });
+  document.addEventListener("click", e => { const a = e.target.closest("[data-nt-open]"); if (a) { e.preventDefault(); ntAbrir(); } });
+  $("nt-body").addEventListener("click", async e => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.id === "nt-copy") {
+      const u = $("nt-url").value;
+      try { await navigator.clipboard.writeText(u); } catch (x) { $("nt-url").select(); try { document.execCommand("copy"); } catch (y) {} }
+      $("nt-copied").hidden = false;
+    } else if (t.id === "nt-go") {
+      ntFechar(); swap(() => go("ind"));
+    } else if (t.id === "nt-join" && !somenteLeitura()) {
+      t.disabled = true; t.textContent = T("nt_joining");
+      let r; try { r = await sb.rpc("natal_aderir"); } catch (x) { r = { error: x }; }
+      if (r.error) { renderNt(T(/encerrada/.test(String(r.error.message || "")) ? "nt_e_fim" : "nt_e")); return; }
+      natal.aderiu_em = new Date().toISOString(); natal.aberto_em = natal.aberto_em || natal.aderiu_em;
+      await loadInd();
+      renderNt(); ntSync(); if (page === "ind") renderInd();
+    }
+  });
+
   // ---------- Indicações (só quem é parceiro: parceiros.email = login do portal) ----------
   let parceiro = null, indicacoes = [];
   const IND_COLS = "id,parceiro_slug,nome,criado_em,status,servico_fechado,data_fechamento,credito_valor,credito_aplicado_em";
+  const IND_COLS2 = IND_COLS + ",campanha,meses_ativos";   // colunas da campanha de Natal (SQL de 03/12)
   async function loadInd() {
     parceiro = null; indicacoes = [];
     try {
       if (somenteLeitura()) {   // admin vendo a conta do cliente: lê direto (RLS de admin)
-        const p = await sb.from("parceiros").select("slug,nome,empresa").eq("email", folder).eq("ativo", true);
+        let p = await sb.from("parceiros").select("slug,nome,empresa,regra").eq("email", folder).eq("ativo", true);
+        if (p.error) p = await sb.from("parceiros").select("slug,nome,empresa").eq("email", folder).eq("ativo", true);   // antes do SQL de Natal
         if (!p.error && p.data && p.data.length) {
           parceiro = p.data[0];
-          const r = await sb.from("indicacoes").select(IND_COLS).in("parceiro_slug", p.data.map(x => x.slug)).order("criado_em", { ascending: false });
+          const q = () => sb.from("indicacoes").select(IND_COLS2).in("parceiro_slug", p.data.map(x => x.slug)).order("criado_em", { ascending: false });
+          let r = await q();
+          if (r.error) r = await sb.from("indicacoes").select(IND_COLS).in("parceiro_slug", p.data.map(x => x.slug)).order("criado_em", { ascending: false });
           if (!r.error) indicacoes = r.data || [];
         }
       } else {
@@ -730,16 +823,45 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
         }
       }
     } catch (e) { /* programa ainda não instalado */ }
-    $("nav-ind").hidden = !parceiro;
+    $("nav-ind").hidden = !parceiro && !ntTem();
   }
   // Link curto aureafi.com/indicacao/<slug>/ (cada parceiro tem a pasta indicacao/<slug>/index.html no site)
-  const indUrl = () => parceiro ? `https://aureafi.com/indicacao/${encodeURIComponent(parceiro.slug)}/` : "";
+  // Regra do parceiro: "credito" (5% / 15% na fatura, só a PTX) ou "natal" (meses de preço fundador, depois de aderir ao presente)
+  const indRegra = () => (parceiro && parceiro.regra) || "credito";
+  const indNatal = () => indRegra() === "natal" && !!(natal && natal.aderiu_em);
+  // O presente vale para UMA indicação: depois que o primeiro indicado de Natal vira cliente, o link e a regra voltam ao normal (contrato)
+  const ntUsado = () => indNatal() && !!ntPrimeiro();
+  const ntLink = slug => `https://aureafi.com/indicacao.html?ref=${encodeURIComponent(slug)}&c=natal`;
+  const indUrl = () => !parceiro ? "" : indNatal() && !ntUsado() ? ntLink(parceiro.slug) : `https://aureafi.com/indicacao/${encodeURIComponent(parceiro.slug)}/`;
+  // Campanha de Natal: o primeiro indicado pelo link de Natal que virou cliente (ou que já teve meses ativos)
+  const ntPrimeiro = () => indicacoes.filter(i => i.campanha === "natal" && (i.status === "ativa" || +i.meses_ativos > 0))
+    .sort((a, b) => String(a.data_fechamento || a.criado_em || "").localeCompare(String(b.data_fechamento || b.criado_em || "")))[0] || null;
+  const ntExt = i => Math.min((+i.meses_ativos || 0) * 2, 24);
   function renderInd() {
-    if (!parceiro) return;
+    ntSync();
+    $("ind-c1").hidden = $("ind-c2").hidden = !parceiro;
+    if (!parceiro) { $("ind-natal").hidden = true; $("ind-adm").hidden = !somenteLeitura(); return; }
     $("ind-adm").hidden = !somenteLeitura();
+    const regra = indRegra(), emNatal = indNatal(), ntUs = ntUsado();
+    $("ind-help").textContent = regra === "credito" ? T("ind_help") : emNatal && !ntUs ? T("ind_help_natal")
+      : ntUs ? T("ind_help_pos") : T("ind_help_sem") + (natal && ntNoAr() ? T("ind_help_gift") : "");
     const u = indUrl();
     $("ind-url").value = u;
-    $("ind-wa").href = "https://wa.me/?text=" + encodeURIComponent(T("ind_wa_msg").replace("{u}", u));
+    $("ind-wa").href = "https://wa.me/?text=" + encodeURIComponent(T(emNatal && !ntUs ? "nt_wa_msg" : "ind_wa_msg").replace("{u}", u));
+    // Cartão do presente de Natal: meses ativos do indicado e meses extras de preço fundador
+    const prim = emNatal ? ntPrimeiro() : null, nc = $("ind-natal");
+    nc.hidden = !emNatal;
+    if (emNatal) {
+      let h = `<h2>${T("nt_ind_t")}</h2>`;
+      if (!prim) h += `<p class="ind-help">${T("nt_ind_wait")}</p>`;
+      else {
+        const m = +prim.meses_ativos || 0, ext = ntExt(prim);
+        h += `<p class="ind-help">${T("nt_ind_cli").replace("{n}", escH(prim.nome))}</p><div class="nt-ext"><span><b>${m}</b>${T("nt_ind_ativo")}</span><span><b>${ext}</b>${T("nt_ind_ext")}</span>`
+          + (natal.fundador_ate ? `<span><b>${ntMes(natal.fundador_ate)}</b>${T("nt_ind_ini_d")}</span>` : "") + `</div>`
+          + (ext >= 24 ? `<p class="nt-max">${T("nt_ind_max")}</p>` : prim.status !== "ativa" ? `<p class="ind-help" style="margin:12px 0 0">${T("nt_ind_cancel")}</p>` : "");
+      }
+      nc.innerHTML = h;
+    }
     $("ind-ok").hidden = true;
     // Crédito: ganho no mês em que o indicado fecha; usado na fatura do mês seguinte (zera todo mês).
     // Se o painel tiver a data em que o crédito foi aplicado, vale essa data.
@@ -756,7 +878,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const n = indicacoes.length, at = indicacoes.filter(i => i.status === "ativa"), cs = indicacoes.map(credito).filter(Boolean);
     const prox = cs.filter(c => !c.usado).reduce((a, c) => a + c.valor, 0), usado = cs.filter(c => c.usado).reduce((a, c) => a + c.valor, 0);
     $("ind-sum").innerHTML = n ? `<span><b>${n}</b>${T(n === 1 ? "ind_n1" : "ind_n")}</span><span><b>${at.length}</b>${T(at.length === 1 ? "ind_at1" : "ind_at")}</span>`
-      + `<span class="next"><b>${money2(prox)}</b>${T("ind_cr")}</span>` + (usado ? `<span class="used"><b>${money2(usado)}</b>${T("ind_used")}</span>` : "") : "";
+      + (regra === "credito" || cs.length ? `<span class="next"><b>${money2(prox)}</b>${T("ind_cr")}</span>` + (usado ? `<span class="used"><b>${money2(usado)}</b>${T("ind_used")}</span>` : "") : "") : "";
     // Crédito por mês: o mês atual em destaque, os anteriores em cinza (já usados)
     const meses = {};
     cs.forEach(c => { const m = meses[c.ganho] || (meses[c.ganho] = { valor: 0, uso: c.uso, usado: true }); m.valor += c.valor; m.usado = m.usado && c.usado; });
@@ -770,7 +892,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       const d = (i.criado_em || "").slice(0, 10), st = ["pendente", "ativa", "perdida"].includes(i.status) ? i.status : "pendente";
       const sv = i.status === "ativa" && serv[i.servico_fechado] ? " · " + T(serv[i.servico_fechado]) : "";
       const c = credito(i);
-      const cr = c ? `${money2(c.valor)}<small>${c.usado ? T("ind_ap").replace("{m}", mesCurto(c.uso)) : T("ind_ap_no")}</small>` : "";
+      const cr = c ? `${money2(c.valor)}<small>${c.usado ? T("ind_ap").replace("{m}", mesCurto(c.uso)) : T("ind_ap_no")}</small>`
+        : prim && i.id === prim.id && ntExt(i) ? `<span class="nt-m">${T("nt_meses").replace("{n}", ntExt(i))}</span><small>${T("nt_meses_d")}</small>` : "";
       return `<div class="ind-row"><div><b>${escH(i.nome)}</b><small>${d ? T("ind_on").replace("{d}", dataCurta(d)) : ""}${sv}</small></div>
         <span class="ind-st ${st}">${T("ind_" + st)}</span><div class="ind-cr${c && c.usado ? " used" : ""}">${cr}</div></div>`;
     }).join("");
@@ -1242,7 +1365,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
 
   // ---------- Idioma (botões do menu lateral e do cabeçalho) ----------
   const markLang = () => document.querySelectorAll("[data-setlang]").forEach(b => b.classList.toggle("on", b.dataset.setlang === currentLang));
-  const relang = () => { markLang(); if (!$("v-dash").hidden) go(page); };
+  const relang = () => { markLang(); if (!$("v-dash").hidden) go(page); if (!$("nt-ov").hidden && natal) renderNt(); };
   document.querySelectorAll("[data-setlang]").forEach(b => b.addEventListener("click", () => { setLang(b.dataset.setlang); relang(); }));
   document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", relang));
   markLang();

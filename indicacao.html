@@ -87,6 +87,8 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19M12 9v11M12 9c-1.5-3.5-6-4.2-6-1.6C6 9 12 9 12 9zm0 0c1.5-3.5 6-4.2 6-1.6C18 9 12 9 12 9z"/></svg>
             <div><small data-i18n="bonus_k">Bônus de indicação</small><b data-i18n="bonus_t">Taxa de setup da sua conta grátis</b><span data-i18n="bonus_p">Por vir indicado, você não paga a taxa de setup ao fechar com a Aurea.</span></div>
           </div>
+          <script>/* Link da campanha de Natal (&c=natal): troca o texto do bônus */
+            if (/[?&]c=natal(&|$|#)/.test(location.search)) document.querySelectorAll(".ref-bonus [data-i18n]").forEach(e => e.setAttribute("data-i18n", e.getAttribute("data-i18n").replace("bonus_", "bonusn_")));</script>
           <h3 data-i18n="form_t">Quero conhecer a Aurea</h3>
           <label for="r-nome" data-i18n="f_nome">Nome *</label>
           <input id="r-nome" name="nome" autocomplete="name" required maxlength="120">
@@ -136,6 +138,7 @@ window.PAGE_DICT = {
         side:"A Aurea Financial cuida do bookkeeping de pequenas empresas nos Estados Unidos, em português e inglês. Deixe seus dados e a gente entra em contato para uma conversa gratuita, sem compromisso.",
         b1:"QuickBooks organizado e conciliado todo mês", b2:"Relatórios mensais em inglês e português", b3:"Atendimento 100% remoto, em todos os EUA",
         bonus_k:"Bônus de indicação", bonus_t:"Taxa de setup da sua conta grátis", bonus_p:"Por vir indicado, você não paga a taxa de setup ao fechar com a Aurea.",
+        bonusn_k:"Presente de Natal", bonusn_t:"Primeiro mês de bookkeeping por US$1 e setup grátis", bonusn_p:"Por vir indicado, o seu primeiro mês de bookkeeping sai por US$1 e você não paga a taxa de setup. Do segundo mês em diante, vale o preço normal do plano.",
         form_t:"Quero conhecer a Aurea", f_nome:"Nome *", f_email:"E-mail *", f_wa:"WhatsApp *", f_emp:"Empresa", f_msg:"Como podemos ajudar?", opt:"(opcional)",
         f_ok:"Autorizo a Aurea a entrar em contato por e-mail e WhatsApp.", f_send:"Enviar",
         f_note:"Seus dados são usados só para este contato. Veja os nossos", f_note_link:"Termos e Política de Privacidade",
@@ -152,6 +155,7 @@ window.PAGE_DICT = {
         side:"Aurea Financial handles bookkeeping for small businesses across the United States, in English and Portuguese. Leave your details and we'll reach out for a free, no-commitment conversation.",
         b1:"QuickBooks organized and reconciled every month", b2:"Monthly reports in English and Portuguese", b3:"100% remote service anywhere in the U.S.",
         bonus_k:"Referral bonus", bonus_t:"Free account setup", bonus_p:"Because you were referred, you won't pay the setup fee when you sign with Aurea.",
+        bonusn_k:"Christmas gift", bonusn_t:"First month of bookkeeping for US$1 and free setup", bonusn_p:"Because you were referred, your first month of bookkeeping is US$1 and you pay no setup fee. From the second month on, the plan's regular price applies.",
         form_t:"I'd like to meet Aurea", f_nome:"Name *", f_email:"Email *", f_wa:"WhatsApp *", f_emp:"Company", f_msg:"How can we help?", opt:"(optional)",
         f_ok:"I authorize Aurea to contact me by email and WhatsApp.", f_send:"Send",
         f_note:"Your details are used only for this contact. See our", f_note_link:"Terms and Privacy Policy",

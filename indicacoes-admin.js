@@ -14,7 +14,13 @@
   const ST = { pendente: "Pendente", ativa: "Ativa", perdida: "Perdida" };
   const SV = { bookkeeping: "Bookkeeping", auditoria: "Auditoria de seguro", tax: "Tax" };
 
-  let parceiros = [], indicacoes = [], fParceiro = "", fStatus = "", aberta = null;
+  let parceiros = [], indicacoes = [], natal = [], fParceiro = "", fStatus = "", aberta = null;
+  // Link de Natal (&c=natal) só para quem aderiu ao presente; antes disso, o link normal
+  const aderiu = p => natal.some(n => n.aderiu_em && (n.cliente_email === String(p.email || "").toLowerCase() || n.slug === p.slug));
+  // ...e só até o primeiro indicado de Natal virar cliente: depois disso volta ao link normal (regra do contrato)
+  const natalUsado = p => indicacoes.some(x => x.parceiro_slug === p.slug && x.campanha === "natal" && (x.status === "ativa" || +x.meses_ativos > 0));
+  const linkDe = p => LINK_BASE + p.slug + (p.regra === "natal" && aderiu(p) && !natalUsado(p) ? "&c=natal" : "");
+  const ntExt = x => Math.min((+x.meses_ativos || 0) * 2, 24);
 
   function tela(id) { ["ix-login", "ix-noadm", "ix-app"].forEach(x => $(x).hidden = x !== id); }
 
@@ -31,16 +37,34 @@
   }
 
   async function carregar() {
-    const [p, i] = await Promise.all([
-      sb.from("parceiros").select("slug,nome,empresa,ativo").order("nome"),
-      sb.from("indicacoes").select("*").order("criado_em", { ascending: false })
+    let [p, i, n] = await Promise.all([
+      sb.from("parceiros").select("slug,nome,empresa,email,ativo,regra").order("nome"),
+      sb.from("indicacoes").select("*").order("criado_em", { ascending: false }),
+      sb.from("natal_presente").select("*").order("cliente_email")
     ]);
+    if (p.error) p = await sb.from("parceiros").select("slug,nome,empresa,ativo").order("nome");   // antes do SQL de Natal
+    natal = n.error ? [] : (n.data || []);
     if (p.error || i.error) { $("ix-list").innerHTML = `<div class="ix-card ix-empty">Não foi possível carregar as indicações. Atualize a página.</div>`; return; }
     parceiros = p.data || []; indicacoes = i.data || [];
     const sel = $("ix-fp"), v = fParceiro;
     sel.innerHTML = `<option value="">Todos os parceiros</option>` + parceiros.map(x => `<option value="${esc(x.slug)}">${esc(x.nome)}</option>`).join("");
     sel.value = v;
-    desenharParceiros(); desenharLista();
+    desenharNatal(); desenharParceiros(); desenharLista();
+  }
+
+  // Campanha de Natal 2026: quem recebeu o presente, quem abriu e quem aderiu
+  function desenharNatal() {
+    let box = $("ix-natal");
+    if (!box) { box = document.createElement("div"); box.id = "ix-natal"; $("ix-partners").parentNode.insertBefore(box, $("ix-partners")); }
+    box.hidden = !natal.length;
+    if (!natal.length) return;
+    const ab = natal.filter(x => x.aberto_em).length, ad = natal.filter(x => x.aderiu_em).length;
+    box.innerHTML = `<div class="ix-card" style="margin-bottom:16px"><h3 style="margin:0 0 4px">Presente de Natal · ${natal.length} clientes · ${ab} abriram · ${ad} aderiram</h3>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px">
+      <thead><tr style="text-align:left;color:#6b665c"><th style="padding:6px 8px">Cliente</th><th style="padding:6px 8px">Login</th><th style="padding:6px 8px">Fundador até</th><th style="padding:6px 8px">Abriu</th><th style="padding:6px 8px">Aderiu</th></tr></thead>
+      <tbody>${natal.map(x => `<tr style="border-top:1px solid #ECE4D6"><td style="padding:6px 8px"><b>${esc(x.empresa || x.nome)}</b></td><td style="padding:6px 8px">${esc(x.cliente_email)}</td>
+        <td style="padding:6px 8px">${x.fundador_ate ? dataBR(x.fundador_ate + "T12:00:00") : "—"}</td><td style="padding:6px 8px">${x.aberto_em ? dataBR(x.aberto_em) + " " + hora(x.aberto_em) : "—"}</td>
+        <td style="padding:6px 8px">${x.aderiu_em ? `<b style="color:#1F5A43">${dataBR(x.aderiu_em)} ${hora(x.aderiu_em)}</b>` : "—"}</td></tr>`).join("")}</tbody></table></div></div>`;
   }
 
   function desenharParceiros() {
@@ -49,15 +73,19 @@
       const n = s => meus.filter(x => x.status === s).length;
       const credito = meus.filter(x => x.status === "ativa").reduce((t, x) => t + (+x.credito_valor || 0), 0);
       const aplicado = meus.filter(x => x.credito_aplicado_em).reduce((t, x) => t + (+x.credito_valor || 0), 0);
+      const emNatal = p.regra === "natal", prim = meus.filter(x => x.campanha === "natal" && (x.status === "ativa" || +x.meses_ativos > 0))
+        .sort((a, b) => String(a.data_fechamento || a.criado_em).localeCompare(String(b.data_fechamento || b.criado_em)))[0];
+      const regra = p.regra ? `<span class="ix-off" style="background:${emNatal ? "#F7E3E3;color:#8c1d24" : "#E6F4EC;color:#1F5A43"}">${emNatal ? "Natal" : "Crédito"}</span>` : "";
       return `<div class="ix-card ix-p">
-        <h3>${esc(p.nome)}${p.ativo ? "" : `<span class="ix-off">inativo</span>`}</h3>
+        <h3>${esc(p.nome)}${p.ativo ? "" : `<span class="ix-off">inativo</span>`}${regra}</h3>
         <div class="co">${esc(p.empresa || "")}</div>
-        <div class="ix-link"><code>${esc(LINK_BASE + p.slug)}</code><button type="button" data-copy="${esc(LINK_BASE + p.slug)}">Copiar link</button></div>
+        <div class="ix-link"><code>${esc(linkDe(p))}</code><button type="button" data-copy="${esc(linkDe(p))}">Copiar link</button></div>
         <div class="ix-kpis">
           <div class="k-pend"><small>Pendentes</small><b>${n("pendente")}</b></div>
           <div class="k-at"><small>Ativas</small><b>${n("ativa")}</b></div>
           <div><small>Perdidas</small><b>${n("perdida")}</b></div>
-          <div class="k-cr" title="Aplicado: ${money(aplicado)}"><small>Crédito</small><b>${money(credito)}</b></div>
+          ${emNatal ? `<div class="k-cr" title="Primeiro indicado de Natal: ${esc(prim ? prim.nome : "nenhum")}"><small>Meses fundador</small><b>${prim ? "+" + ntExt(prim) : "0"}</b></div>`
+            : `<div class="k-cr" title="Aplicado: ${money(aplicado)}"><small>Crédito</small><b>${money(credito)}</b></div>`}
         </div>
       </div>`;
     }).join("") || `<div class="ix-card">Nenhum parceiro cadastrado.</div>`;
@@ -74,7 +102,7 @@
           <div class="d">${dataBR(x.criado_em)} ${hora(x.criado_em)}<br>${esc(nomeP(x.parceiro_slug))}</div>
           <div class="n"><b>${esc(x.nome)}</b><span>${esc(x.empresa_indicado || "")}</span></div>
           <div class="c"><a href="mailto:${esc(x.email)}">${esc(x.email)}</a><a href="https://wa.me/${wa}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a></div>
-          <div><span class="ix-st ${esc(x.status)}">${ST[x.status] || esc(x.status)}</span>${x.servico_fechado ? `<div class="d">${SV[x.servico_fechado] || ""}</div>` : ""}</div>
+          <div><span class="ix-st ${esc(x.status)}">${ST[x.status] || esc(x.status)}</span>${x.campanha === "natal" ? ` <span class="ix-st" style="background:#F7E3E3;color:#8c1d24">Natal${x.meses_ativos != null ? " · " + x.meses_ativos + " m" : ""}</span>` : ""}${x.servico_fechado ? `<div class="d">${SV[x.servico_fechado] || ""}</div>` : ""}</div>
           <div><button type="button" data-edit="${esc(x.id)}">${aberta === x.id ? "Fechar" : "Editar"}</button></div>
         </div>
         ${x.mensagem ? `<div class="ix-msgtxt">${esc(x.mensagem)}</div>` : ""}
@@ -92,8 +120,11 @@
         <div><label>Data de fechamento</label><input type="date" name="data_fechamento" value="${esc(x.data_fechamento || "")}"></div>
         <div><label>Crédito (US$)</label><input type="number" name="credito_valor" min="0" step="0.01" value="${x.credito_valor == null ? "" : esc(x.credito_valor)}"></div>
         <div><label>Crédito aplicado em</label><input type="date" name="credito_aplicado_em" value="${esc(x.credito_aplicado_em || "")}"></div>
+        ${x.campanha === "natal" ? `<div><label>Meses ativos (Natal)</label><input type="number" name="meses_ativos" min="0" step="1" value="${x.meses_ativos == null ? "" : esc(x.meses_ativos)}"></div>` : ""}
       </div>
-      <p class="hint">Regra: 5% do plano de bookkeeping ou 15% da auditoria de seguro, como crédito na fatura do parceiro no mês em que o indicado fecha contrato.</p>
+      <p class="hint">${x.campanha === "natal"
+        ? "Campanha de Natal: o indicado paga US$1 no primeiro mês e não paga setup. Atualize os meses ativos todo mês (o mês de US$1 conta). Quem indicou ganha meses ativos × 2 de preço fundador, até 24, só pelo primeiro indicado de Natal que virar cliente, no lugar dos 12 meses do contrato. Depois dele, as indicações seguintes voltam à regra do contrato (mais 12 meses de preço por indicado ativo). Se o indicado cancelar, deixe os meses como estão. Crédito em US$ fica vazio."
+        : "Regra: 5% do plano de bookkeeping ou 15% da auditoria de seguro, como crédito na fatura do parceiro no mês em que o indicado fecha contrato."}</p>
       <label>Observação interna</label><textarea name="observacao">${esc(x.observacao || "")}</textarea>
       <div class="acts"><button class="btn btn-gold" type="submit">Salvar</button><span class="ok" role="status"></span></div>
     </form></div>`;
@@ -123,6 +154,7 @@
       credito_aplicado_em: v("credito_aplicado_em") || null,
       observacao: v("observacao") || null
     };
+    if (f.elements.meses_ativos) dados.meses_ativos = v("meses_ativos") === "" ? null : Math.max(0, parseInt(v("meses_ativos"), 10) || 0);
     // "Ativa" sem data de fechamento: usa hoje (o portal do parceiro conta o crédito pelo mês do fechamento)
     if (dados.status === "ativa" && !dados.data_fechamento) {
       const d = new Date(); dados.data_fechamento = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
