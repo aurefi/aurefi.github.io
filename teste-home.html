@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,500;1,6..96,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,500;1,6..96,600&family=Libre+Bodoni:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <style>
 /* ===== Teste: home interativa (versão Aurea) ===== */
@@ -16,19 +16,20 @@
 main{overflow-x:clip}
 
 /* ---------- 1. A bagunça se organiza ---------- */
-.mesa{position:relative;height:300vh;background:radial-gradient(ellipse 80% 70% at 50% 55%,#EFE2CC 0%,#E4D2B5 70%,#DCC7A6 100%)}
+.mesa{position:relative;height:300vh;background:radial-gradient(ellipse 80% 70% at 50% 55%,#22342E 0%,#17241F 65%,#111B17 100%)}
 .palco{position:sticky;top:0;height:100vh;overflow:hidden}
 .titulo{position:absolute;left:0;right:0;top:50%;transform:translateY(-38%);z-index:6;text-align:center;padding:0 24px;pointer-events:none}
 .titulo>*{pointer-events:auto}
-.titulo h1{font:600 clamp(40px,6.2vw,96px)/1.02 var(--serif);color:var(--ink);letter-spacing:-.01em}
-.titulo h1 em{font-style:italic;font-weight:500;color:var(--brown)}
-.titulo p{max-width:540px;margin:20px auto 26px;color:#3A3A34;font-weight:500}
+.titulo h1{font:600 clamp(40px,6.2vw,96px)/1.02 var(--serif);color:var(--cream);letter-spacing:-.01em}
+.titulo h1 em{font-style:italic;font-weight:500;color:var(--ouro-claro)}
+.titulo p{max-width:540px;margin:20px auto 26px;color:#DCD3C4}
+.mesa .btn-line{color:var(--cream);border-color:var(--cream)}.mesa .btn-line:hover{background:var(--cream);color:var(--ink)}.mesa .btn-cream:hover{color:var(--ink)}
 .titulo .ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.dica{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:6px}
+.dica{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:#BFB5A5;display:flex;flex-direction:column;align-items:center;gap:6px}
 .dica::after{content:"";width:1px;height:28px;background:var(--gold);animation:desce 1.6s ease-in-out infinite}
 @keyframes desce{0%,100%{transform:scaleY(.3);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
 .obj{position:absolute;left:0;top:0;z-index:3;will-change:transform;transform-origin:50% 50%}
-.obj{filter:drop-shadow(0 16px 22px rgba(19,31,28,.28)) drop-shadow(0 2px 4px rgba(19,31,28,.25))}
+.obj{filter:drop-shadow(0 18px 24px rgba(0,0,0,.45)) drop-shadow(0 2px 4px rgba(0,0,0,.4))}
 /* pasta dourada */
 .pasta-fundo,.pasta-frente{position:absolute;left:0;top:0;will-change:transform}
 .pasta-fundo{z-index:2;background:linear-gradient(160deg,#C9A15A,#A9803C);border-radius:6px 14px 10px 10px;box-shadow:0 24px 40px rgba(19,31,28,.25)}
@@ -37,12 +38,12 @@ main{overflow-x:clip}
 .pasta-frente .etiqueta-pasta{position:absolute;left:8%;top:14%;font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#5A3F14;background:#F3E6C8;padding:6px 10px;border:1px solid #B8924F}
 .pasta-frente .selo-pasta{width:30%;transform:scale(var(--s,0)) rotate(-12deg);opacity:var(--o,0);filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
 .fim-mesa{position:absolute;left:0;right:0;z-index:6;text-align:center;opacity:0;padding:0 24px}
-.fim-mesa h2{font:600 clamp(34px,4.6vw,64px)/1.05 var(--serif);color:var(--ink)}
-.fim-mesa h2 em{font-style:italic;font-weight:500;color:var(--brown)}
-.fim-mesa p{color:#3A3A34;font-weight:500;margin-top:8px}
+.fim-mesa h2{font:600 clamp(34px,4.6vw,64px)/1.05 var(--serif);color:var(--cream)}
+.fim-mesa h2 em{font-style:italic;font-weight:500;color:var(--ouro-claro)}
+.fim-mesa p{color:#DCD3C4;margin-top:8px}
 
 /* ---------- 2. A régua dourada ---------- */
-.livro{background:var(--ink);color:var(--cream);padding:18vh 24px 20vh;text-align:center}
+.livro{background:var(--ink);color:var(--cream);padding:12vh 24px 20vh;text-align:center}
 .regua{display:flex;align-items:center;justify-content:center;gap:14px;max-width:760px;margin:0 auto}
 .regua i{flex:1;height:7px;border-top:2px solid var(--ouro);border-bottom:1px solid var(--ouro);transform:scaleX(0);transition:transform 1.2s cubic-bezier(.6,0,.2,1)}
 .regua i:first-child{transform-origin:right}.regua i:last-child{transform-origin:left}
@@ -96,6 +97,15 @@ main{overflow-x:clip}
 .fecho .btn-line{color:var(--cream);border-color:var(--cream)}
 .fecho .btn-line:hover{background:var(--cream);color:var(--ink)}
 .fecho .btn-cream:hover{color:var(--ink)}
+.fonte-teste{position:fixed;left:12px;bottom:52px;z-index:60;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25);padding:10px;font:600 12px var(--sans);display:flex;flex-direction:column;gap:6px;max-width:220px}
+.fonte-teste.fechado button{display:none}
+.fonte-teste b{cursor:pointer;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fonte-teste button{all:unset;cursor:pointer;padding:7px 10px;border:1px solid var(--line);color:var(--ink);font-size:16px}
+.fonte-teste button.on{border-color:var(--ink);background:var(--cream)}
+html[data-fonte="libre"]{--serif:"Libre Bodoni",Georgia,serif}
+html[data-fonte="playfair"]{--serif:"Playfair Display",Georgia,serif}
+html[data-fonte="dm"]{--serif:"DM Serif Display",Georgia,serif}
+html[data-fonte="dm"] .titulo h1,html[data-fonte="dm"] .fim-mesa h2,html[data-fonte="dm"] .livro h2,html[data-fonte="dm"] .fecho h2{font-weight:400}
 .aviso-teste{position:fixed;left:12px;bottom:12px;z-index:60;background:var(--ink);color:var(--cream);font:600 12px var(--sans);padding:8px 12px;letter-spacing:.04em;border:1px solid var(--gold)}
 
 @media (max-width:760px){
@@ -132,7 +142,7 @@ main{overflow-x:clip}
         <h1><span data-show="pt">Suas finanças em <em>perfeita ordem.</em></span><span data-show="en">Your finances in <em>perfect order.</em></span></h1>
         <p><span data-show="pt">Bookkeeping e imposto de renda para pequenas empresas nos EUA, com atendimento em português, inglês e espanhol.</span><span data-show="en">Bookkeeping and tax preparation for small businesses in the US, in English, Portuguese and Spanish.</span></p>
         <div class="ctas">
-          <a class="btn btn-dark" href="contact.html"><span data-show="pt">Agende uma ligação gratuita</span><span data-show="en">Book a free call</span></a>
+          <a class="btn btn-cream" href="contact.html"><span data-show="pt">Agende uma ligação gratuita</span><span data-show="en">Book a free call</span></a>
           <a class="btn btn-line" href="https://wa.me/13259565160" target="_blank" rel="noopener"><span data-show="pt">Fale no WhatsApp</span><span data-show="en">Chat on WhatsApp</span></a>
         </div>
       </div>
@@ -148,7 +158,7 @@ main{overflow-x:clip}
       <img class="obj" data-obj="cafe" alt="">
       <img class="obj" data-obj="caneta" alt="">
       <div class="pasta-frente" id="pastaFrente">
-        <span class="etiqueta-pasta"><span data-show="pt">Novembro · 2026</span><span data-show="en">November · 2026</span></span>
+        <span class="etiqueta-pasta"><span data-show="pt" data-mes="pt-longo">Novembro · 2026</span><span data-show="en" data-mes="en-longo">November · 2026</span></span>
         <img class="selo-pasta" id="seloPasta" data-obj="selo" data-tipo="adesivo" alt="">
       </div>
 
@@ -188,7 +198,7 @@ main{overflow-x:clip}
       <img class="enfeite" data-obj="etiqueta" data-tipo="adesivo" alt="" style="--x:74%;--y:17%;--w:clamp(90px,12vw,190px);--r:10deg">
       <img class="enfeite so-desk" data-obj="postit" data-tipo="adesivo" alt="" style="--x:78%;--y:58%;--w:clamp(90px,11vw,170px);--r:-7deg">
       <div class="doc" id="doc">
-        <div class="cab"><strong><span data-show="pt">Fechamento do mês</span><span data-show="en">Month-end close</span></strong><span>NOV · 2026</span></div>
+        <div class="cab"><strong><span data-show="pt">Fechamento do mês</span><span data-show="en">Month-end close</span></strong><span><span data-show="pt" data-mes="pt-curto">NOV · 2026</span><span data-show="en" data-mes="en-curto">NOV · 2026</span></span></div>
         <ul>
           <li><span><span data-show="pt">Extratos bancários</span><span data-show="en">Bank statements</span></span><b><span data-show="pt">Conciliados</span><span data-show="en">Reconciled</span></b></li>
           <li><span><span data-show="pt">Cartões de crédito</span><span data-show="en">Credit cards</span></span><b><span data-show="pt">Conciliados</span><span data-show="en">Reconciled</span></b></li>
@@ -213,11 +223,45 @@ main{overflow-x:clip}
 </main>
 
 <div id="site-footer"></div>
+<div class="fonte-teste" id="fonteTeste"><b id="fonteAbre">Fonte dos títulos ▾</b>
+  <button data-f="" style="font-family:'Bodoni Moda'">Bodoni Moda (atual)</button>
+  <button data-f="libre" style="font-family:'Libre Bodoni'">Libre Bodoni</button>
+  <button data-f="playfair" style="font-family:'Playfair Display'">Playfair Display</button>
+  <button data-f="dm" style="font-family:'DM Serif Display'">DM Serif Display</button>
+</div>
 <div class="aviso-teste">PÁGINA DE TESTE</div>
+<script>
+(function(){
+  const b=[...document.querySelectorAll("#fonteTeste button")];
+  function usa(f){ if(f) document.documentElement.dataset.fonte=f; else delete document.documentElement.dataset.fonte;
+    b.forEach(x=>x.classList.toggle("on",x.dataset.f===f)); try{localStorage.setItem("aurea_teste_fonte",f)}catch(e){} }
+  b.forEach(x=>x.onclick=()=>usa(x.dataset.f));
+  const caixa=document.getElementById("fonteTeste");
+  if (innerWidth<760) caixa.classList.add("fechado");
+  document.getElementById("fonteAbre").onclick=()=>caixa.classList.toggle("fechado");
+  let f=""; try{f=localStorage.getItem("aurea_teste_fonte")||""}catch(e){} usa(f);
+})();
+</script>
 
 <script src="main.js"></script>
 <script>
 (function () {
+  /* Mês do fechamento: sempre o mês anterior (horário de Chicago) */
+  (function () {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "numeric" }).formatToParts(new Date());
+    let ano = +p.find(x => x.type === "year").value, mes = +p.find(x => x.type === "month").value - 1;
+    if (mes === 0) { mes = 12; ano--; }
+    const d = new Date(Date.UTC(ano, mes - 1, 15));
+    const nome = (loc, tipo) => d.toLocaleDateString(loc, { month: tipo, timeZone: "UTC" }).replace(".", "");
+    const txt = {
+      "pt-longo": nome("pt-BR", "long").replace(/^./, c => c.toUpperCase()) + " · " + ano,
+      "en-longo": nome("en-US", "long") + " · " + ano,
+      "pt-curto": nome("pt-BR", "short").toUpperCase() + " · " + ano,
+      "en-curto": nome("en-US", "short").toUpperCase() + " · " + ano
+    };
+    document.querySelectorAll("[data-mes]").forEach(el => el.textContent = txt[el.dataset.mes]);
+  })();
+
   /* Imagens: foto .png; se faltar, o desenho provisório .svg */
   document.querySelectorAll("img[data-obj]").forEach(img => {
     const base = "img/" + (img.dataset.tipo === "adesivo" ? "adesivo-" : "mesa-") + img.dataset.obj;
