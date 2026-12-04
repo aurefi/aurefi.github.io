@@ -16,7 +16,7 @@
 main{overflow-x:clip}
 
 /* ---------- 1. A bagunça se organiza ---------- */
-.mesa{position:relative;height:300vh;background:radial-gradient(ellipse 80% 70% at 50% 55%,#22342E 0%,#17241F 65%,#111B17 100%)}
+.mesa{position:relative;height:340vh;background:radial-gradient(ellipse 80% 70% at 50% 55%,#22342E 0%,#17241F 65%,#111B17 100%)}
 .palco{position:sticky;top:0;height:100vh;overflow:hidden}
 .titulo{position:absolute;left:0;right:0;top:50%;transform:translateY(-38%);z-index:6;text-align:center;padding:0 24px;pointer-events:none}
 .titulo>*{pointer-events:auto}
@@ -36,8 +36,10 @@ main{overflow-x:clip}
 .pasta-fundo{z-index:2;background:linear-gradient(160deg,#C9A15A,#A9803C);border-radius:6px 14px 10px 10px;box-shadow:0 24px 40px rgba(19,31,28,.25)}
 .pasta-fundo::before{content:"";position:absolute;left:0;bottom:100%;width:38%;height:28px;background:#C29A53;border-radius:10px 14px 0 0;clip-path:polygon(0 0,82% 0,100% 100%,0 100%)}
 .pasta-frente{z-index:4;background:linear-gradient(175deg,#E1BE76,#C49A50 70%,#B78E45);border-radius:4px 4px 10px 10px;box-shadow:0 -2px 0 rgba(255,255,255,.35) inset,0 -8px 18px rgba(19,31,28,.18);display:grid;place-items:center}
-.pasta-frente .etiqueta-pasta{position:absolute;left:8%;top:14%;font:600 11px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#5A3F14;background:#F3E6C8;padding:6px 10px;border:1px solid #B8924F}
-.pasta-frente .selo-pasta{width:30%;transform:scale(var(--s,0)) rotate(-12deg);opacity:var(--o,0);filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
+.pasta-frente .etiqueta-pasta{position:absolute;left:7%;top:12%;display:flex;flex-direction:column;gap:3px;font:600 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#5A3F14;background:#F3E6C8;padding:7px 11px;border:1px solid #B8924F}
+.pasta-frente .etiqueta-pasta b{font:600 clamp(15px,1.4vw,21px)/1 var(--serif);letter-spacing:0;text-transform:none;color:#1E2B26}
+.obj.ferramenta{z-index:5 !important}
+.pasta-frente .selo-pasta{position:absolute;right:7%;bottom:10%;width:30%;transform:scale(var(--s,0)) rotate(-12deg);opacity:var(--o,0);filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
 .fim-mesa{position:absolute;left:0;right:0;z-index:6;text-align:center;opacity:0;padding:0 24px}
 .fim-mesa h2{font:600 clamp(34px,4.6vw,64px)/1.05 var(--serif);color:var(--cream)}
 .fim-mesa h2 em{font-style:italic;font-weight:500;color:var(--ouro-claro)}
@@ -149,19 +151,35 @@ html[data-fonte="dm"] .titulo h1,html[data-fonte="dm"] .fim-mesa h2,html[data-fo
       </div>
       <div class="dica" id="dica"><span data-show="pt">Role para organizar</span><span data-show="en">Scroll to organize</span></div>
 
-      <div class="pasta-fundo" id="pastaFundo"></div>
+      <div class="pasta-fundo" id="fundoBK"></div>
+      <div class="pasta-fundo" id="fundoTX"></div>
       <img class="obj" data-obj="formulario" alt="">
+      <img class="obj" data-obj="w2" data-reserva="formulario" alt="">
+      <img class="obj" data-obj="1099" data-reserva="formulario" alt="">
+      <img class="obj" data-obj="carro" data-reserva="formulario" alt="">
+      <img class="obj" data-obj="emprestimo" data-reserva="formulario" alt="">
+      <img class="obj" data-obj="extrato" data-reserva="relatorio" alt="">
       <img class="obj" data-obj="relatorio" alt="">
+      <img class="obj" data-obj="balanco" data-reserva="relatorio" alt="">
+      <img class="obj" data-obj="fluxo" data-reserva="relatorio" alt="">
       <img class="obj" data-obj="recibo" alt="">
+      <img class="obj" data-obj="recibo2" data-reserva="recibo" alt="">
+      <img class="obj" data-obj="recibo3" data-reserva="recibo" alt="">
       <img class="obj" data-obj="postit" alt="">
+      <img class="obj" data-obj="postit2" data-reserva="postit" alt="">
+      <img class="obj" data-obj="postit3" data-reserva="postit" alt="">
       <img class="obj" data-obj="clipe" alt="">
-      <img class="obj" data-obj="calculadora" alt="">
       <img class="obj" data-obj="cafe" alt="">
-      <img class="obj" data-obj="caneta" alt="">
-      <div class="pasta-frente" id="pastaFrente">
-        <span class="etiqueta-pasta"><span data-show="pt" data-mes="pt-longo">Novembro · 2026</span><span data-show="en" data-mes="en-longo">November · 2026</span></span>
-        <img class="selo-pasta" id="seloPasta" data-obj="selo" data-tipo="adesivo" alt="">
+      <div class="pasta-frente" id="frenteBK">
+        <span class="etiqueta-pasta"><b>Bookkeeping</b><span data-show="pt" data-mes="pt-longo">Novembro · 2026</span><span data-show="en" data-mes="en-longo">November · 2026</span></span>
+        <img class="selo-pasta" data-obj="selo" data-tipo="adesivo" alt="">
       </div>
+      <div class="pasta-frente" id="frenteTX">
+        <span class="etiqueta-pasta"><b><span data-show="pt">Impostos</span><span data-show="en">Taxes</span></b><span data-ano="1">Tax year 2026</span></span>
+        <img class="selo-pasta" data-obj="selo" data-tipo="adesivo" alt="">
+      </div>
+      <img class="obj ferramenta" data-obj="calculadora" alt="">
+      <img class="obj ferramenta" data-obj="caneta" alt="">
 
       <div class="fim-mesa" id="fimMesa">
         <h2><span data-show="pt">Tudo em <em>perfeita ordem.</em></span><span data-show="en">All in <em>perfect order.</em></span></h2>
@@ -261,12 +279,15 @@ html[data-fonte="dm"] .titulo h1,html[data-fonte="dm"] .fim-mesa h2,html[data-fo
       "en-curto": nome("en-US", "short").toUpperCase() + " · " + ano
     };
     document.querySelectorAll("[data-mes]").forEach(el => el.textContent = txt[el.dataset.mes]);
+    document.querySelectorAll("[data-ano]").forEach(el => el.textContent = "Tax year " + ano);
   })();
 
   /* Imagens: foto .png; se faltar, o desenho provisório .svg */
   document.querySelectorAll("img[data-obj]").forEach(img => {
     const base = "img/" + (img.dataset.tipo === "adesivo" ? "adesivo-" : "mesa-") + img.dataset.obj;
-    img.onerror = () => { img.onerror = null; img.src = base + ".svg"; };
+    img.onerror = () => {
+      if (img.dataset.reserva && !img.dataset.tentou) { img.dataset.tentou = 1; img.src = "img/mesa-" + img.dataset.reserva + ".png"; return; }
+      img.onerror = null; img.src = base + ".svg"; };
     img.src = base + ".png";
   });
 
@@ -279,86 +300,116 @@ html[data-fonte="dm"] .titulo h1,html[data-fonte="dm"] .fim-mesa h2,html[data-fo
   /* ---------- 1. Mesa ---------- */
   const mesa = document.getElementById("mesa"), palco = document.getElementById("palcoMesa");
   const titulo = document.getElementById("titulo"), dica = document.getElementById("dica"), fim = document.getElementById("fimMesa");
-  const fundo = document.getElementById("pastaFundo"), frente = document.getElementById("pastaFrente"), selo = document.getElementById("seloPasta");
+  const P2 = { bk: [document.getElementById("fundoBK"), document.getElementById("frenteBK")],
+              tx: [document.getElementById("fundoTX"), document.getElementById("frenteTX")] };
+  const selos = document.querySelectorAll(".selo-pasta");
   const objs = {}; document.querySelectorAll(".obj").forEach(o => objs[o.dataset.obj] = o);
 
-  /* posição inicial (fração da tela), largura (fração da largura), giro.
-     papel: k = ordem na pilha, f = largura na pilha (fração da pasta), dx/dy = deslocamento na pilha
-     sai: direção para onde o objeto sai da mesa */
-  const DESK = {
-    formulario: {x:.13, y:.30, w:.15, r:-9,  k:0, f:.92, dx:0,   dy:0,    rr:-1.2},
-    relatorio:  {x:.80, y:.24, w:.14, r:8,   k:1, f:.86, dx:.03, dy:-.02, rr:1.6},
-    recibo:     {x:.07, y:.72, w:.075,r:-15, k:2, f:.36, dx:-.26,dy:-.04, rr:-4},
-    postit:     {x:.67, y:.26, w:.08, r:-11, k:3, f:.32, dx:.27, dy:-.12, rr:5},
-    clipe:      {x:.73, y:.86, w:.05, r:22,  k:4, f:.18, dx:0,   dy:-.47, rr:0},
-    calculadora:{x:.86, y:.70, w:.11, r:-14, sai:[1.2,.15]},
-    cafe:       {x:.25, y:.84, w:.11, r:0,   sai:[-.5,1.1]},
-    caneta:     {x:.04, y:.20, w:.12, r:-20, sai:[-1.1,-.3]}
-  };
-  const MOB = {
-    formulario: {x:.14, y:.24, w:.30, r:-9,  k:0, f:.92, dx:0,   dy:0,    rr:-1.2},
-    relatorio:  {x:.86, y:.22, w:.28, r:8,   k:1, f:.86, dx:.03, dy:-.02, rr:1.6},
-    recibo:     {x:.10, y:.86, w:.16, r:-12, k:2, f:.36, dx:-.26,dy:-.04, rr:-4},
-    postit:     {x:.60, y:.15, w:.17, r:-11, k:3, f:.32, dx:.27, dy:-.12, rr:5},
-    clipe:      {x:.62, y:.92, w:.11, r:22,  k:4, f:.18, dx:0,   dy:-.47, rr:0},
-    calculadora:{x:.88, y:.84, w:.22, r:-14, sai:[1.3,.15]},
-    cafe:       {x:.38, y:.95, w:.22, r:0,   sai:[-.4,1.1]},
-    caneta:     {x:.02, y:.10, w:.24, r:-20, sai:[-1.2,-.3]}
-  };
+  /* x, y: posição inicial (fração da tela); w: largura (fração da largura); r: giro.
+     p: pasta de destino (bk ou tx); t: tipo (doc, rec, post, clip); fer: ferramenta que pousa na pasta; sai: sai da mesa */
+  const BASE = [
+    ["formulario", .13, .30, .13,  -9, "tx", "doc"],
+    ["w2",         .31, .17, .095, 12, "tx", "doc"],
+    ["1099",       .91, .47, .095, -6, "tx", "doc"],
+    ["carro",      .73, .17, .105,  7, "tx", "doc"],
+    ["emprestimo", .20, .68, .105,-14, "tx", "doc"],
+    ["extrato",    .05, .50, .095, 10, "bk", "doc"],
+    ["relatorio",  .84, .25, .115,  8, "bk", "doc"],
+    ["balanco",    .97, .17, .095,-12, "bk", "doc"],
+    ["fluxo",      .47, .15, .095,  4, "bk", "doc"],
+    ["recibo",     .07, .80, .062,-15, "bk", "rec"],
+    ["recibo2",    .62, .88, .058, 18, "bk", "rec"],
+    ["recibo3",    .97, .80, .055, -8, "tx", "rec"],
+    ["postit",     .64, .27, .07, -11, "bk", "post"],
+    ["postit2",    .15, .90, .066,  9, "tx", "post"],
+    ["postit3",    .38, .88, .062,-16, "bk", "post"],
+    ["clipe",      .77, .90, .048, 22, "bk", "clip"],
+    ["calculadora",.88, .67, .10, -14, "bk", "fer"],
+    ["caneta",     .03, .17, .11, -20, "tx", "fer"],
+    ["cafe",       .29, .86, .095,  0, null, "sai"]
+  ];
+  /* lugar de cada tipo na pilha: largura (fração da pasta) e deslocamento */
+  const LUGAR = { doc: [.9, .03, 0], rec: [.34, .25, -.02], post: [.3, .26, -.14], clip: [.17, 0, -.5] };
+  const SAI = { cafe: [-.5, 1.1] };
+  function config(mob) {
+    const cont = { bk: 0, tx: 0 };
+    return BASE.map(([nome, x, y, w, r, pasta, tipo], i) => {
+      let c = { nome, x, y, w, r, pasta, tipo, ordem: i };
+      if (mob) {
+        c.w = Math.min(w * 2.1, .3);
+        c.y = y < .55 ? .13 + y * .32 : .80 + (y - .6) * .45;
+      }
+      if (pasta && tipo !== "fer") {
+        const k = cont[pasta]++, L = LUGAR[tipo], lado = k % 2 ? 1 : -1;
+        c.k = k; c.f = L[0]; c.dx = tipo === "doc" ? lado * L[1] * (k % 3) : lado * L[1];
+        c.dy = L[2] - k * .012; c.rr = lado * (1 + (k * 7 % 5));
+      }
+      return c;
+    });
+  }
+  const CFG = { d: config(false), m: config(true) };
 
+  function alturaHeader() {
+    const h = document.querySelector("body > header");
+    if (!h) return 0;
+    const r = h.getBoundingClientRect(); return Math.max(0, r.bottom);
+  }
   function mesaFrame() {
     const r = mesa.getBoundingClientRect();
     const p = parado ? 0 : lim(-r.top / (r.height - innerHeight));
-    const W = palco.clientWidth, H = palco.clientHeight, mob = W < 760, P = mob ? MOB : DESK;
-    const pw = Math.min(W * (mob ? .58 : .26), 340, H * .34), ph = pw * 1.1;   // tamanho da pasta
-    const cx = W / 2, cy = H * (mob ? .50 : .52);                             // centro da pasta
-    const pArr = fase(p, .06, .42);      // papéis vão para a pilha
-    const pSai = fase(p, .04, .30);      // calculadora, café e caneta saem
-    const pPasta = fase(p, .34, .52);    // a pasta sobe
-    const pDesce = fase(p, .52, .68);    // a pilha entra na pasta
-    const pSelo = fase(p, .68, .76);     // selo carimbado na pasta
-    const pFim = fase(p, .74, .86);      // frase final
+    const W = palco.clientWidth, H = palco.clientHeight, mob = W < 760, lista = mob ? CFG.m : CFG.d;
+    const pw = Math.min(W * (mob ? .43 : .2), 300, H * .3), ph = pw * 1.1;      // tamanho de cada pasta
+    const gap = mob ? 12 : 34;
+    const centro = { bk: W / 2 - pw / 2 - gap / 2, tx: W / 2 + pw / 2 + gap / 2 };
+    const cy = H * (mob ? .5 : .53);
+    const pSai = fase(p, .04, .26);
+    const pPasta = fase(p, .30, .46);    // as pastas sobem
+    const pDesce = fase(p, .46, .60);    // as pilhas entram nas pastas
+    const pFer = fase(p, .58, .72);      // calculadora e caneta pousam nas pastas
+    const pSelo = fase(p, .70, .77);     // selos carimbados
+    const pFim = fase(p, .76, .88);      // frase final
 
-    /* título e dica */
-    const tOut = fase(p, .02, .16);
+    const tOut = fase(p, .02, .14);
     titulo.style.opacity = 1 - tOut;
     titulo.style.transform = `translateY(calc(${mob ? -30 : -38}% - ${tOut * 60}px))`;
     titulo.style.visibility = tOut >= 1 ? "hidden" : "visible";
     dica.style.opacity = 1 - fase(p, 0, .05);
 
-    /* pasta */
-    const pastaY = mix(H + 40, cy - ph / 2, pPasta);
-    fundo.style.width = pw + "px"; fundo.style.height = ph + "px";
-    fundo.style.transform = `translate(${cx - pw / 2}px, ${pastaY}px)`;
-    const fh = ph * .62;
-    frente.style.width = (pw + 8) + "px"; frente.style.height = fh + "px";
-    frente.style.transform = `translate(${cx - pw / 2 - 4}px, ${pastaY + ph - fh}px)`;
-    selo.style.setProperty("--s", mix(2.4, 1, pSelo).toFixed(3));
-    selo.style.setProperty("--o", pSelo > 0 ? Math.min(1, pSelo * 3).toFixed(3) : 0);
-    frente.style.filter = pSelo > 0 && pSelo < 1 ? `brightness(${1 + (1 - pSelo) * .06})` : "";
+    const pastaY = mix(H + 40, cy - ph / 2, pPasta), fh = ph * .62;
+    for (const k of ["bk", "tx"]) {
+      const [fu, fr] = P2[k], x0 = centro[k] - pw / 2;
+      fu.style.width = pw + "px"; fu.style.height = ph + "px";
+      fu.style.transform = `translate(${x0}px, ${pastaY + (k === "tx" ? 6 : 0)}px) rotate(${k === "bk" ? -2 : 2}deg)`;
+      fr.style.width = (pw + 8) + "px"; fr.style.height = fh + "px";
+      fr.style.transform = `translate(${x0 - 4}px, ${pastaY + ph - fh + (k === "tx" ? 6 : 0)}px) rotate(${k === "bk" ? -2 : 2}deg)`;
+    }
+    selos.forEach(sl => { sl.style.setProperty("--s", mix(2.4, 1, pSelo).toFixed(3)); sl.style.setProperty("--o", pSelo > 0 ? Math.min(1, pSelo * 3).toFixed(3) : 0); });
 
-    /* objetos */
-    for (const nome in P) {
-      const o = objs[nome], c = P[nome]; if (!o) continue;
+    const topo = alturaHeader() + 14;
+    for (const c of lista) {
+      const o = objs[c.nome]; if (!o) continue;
       const w0 = W * c.w; o.style.width = w0 + "px";
       const h0 = o.offsetHeight || w0;
-      const sx = W * c.x - w0 / 2, sy = H * c.y - h0 / 2;
-      let x, y, rot, s = 1, op = 1;
-      if (c.sai) {
-        x = sx + c.sai[0] * W * pSai; y = sy + c.sai[1] * H * pSai; rot = c.r + c.sai[0] * 25 * pSai;
+      const sx = W * c.x - w0 / 2, sy = Math.max(topo, Math.min(H * c.y - h0 / 2, H - h0 * .45));
+      let x, y, rot, s = 1;
+      if (c.tipo === "sai") {
+        const d = SAI[c.nome]; x = sx + d[0] * W * pSai; y = sy + d[1] * H * pSai; rot = c.r;
+      } else if (c.tipo === "fer") {
+        const alvoW = pw * (c.nome === "caneta" ? .78 : .4);
+        const tx = centro[c.pasta] - w0 / 2 + (c.nome === "caneta" ? 0 : -pw * .2);
+        const ty = cy + ph * .5 - fh * .5 - h0 / 2 + (c.nome === "caneta" ? -fh * .05 : fh * .34);
+        x = mix(sx, tx, pFer); y = mix(sy, ty, pFer); s = mix(1, alvoW / w0, pFer);
+        rot = mix(c.r, c.nome === "caneta" ? -28 : 9, pFer);
       } else {
-        const t = fase(p, .06 + c.k * .035, .30 + c.k * .035);
-        const alvoW = pw * c.f; s = mix(1, alvoW / w0, t);
-        const tx = cx + c.dx * pw - w0 / 2;
-        const ty = cy - ph * .30 + c.dy * pw - h0 / 2 - c.k * 3;
+        const t = fase(p, .05 + c.ordem * .014, .26 + c.ordem * .014);
+        s = mix(1, pw * c.f / w0, t);
+        const tx = centro[c.pasta] + c.dx * pw - w0 / 2;
+        const ty = cy - ph * .30 + c.dy * pw - h0 / 2 - c.k * 2;
         x = mix(sx, tx, t); y = mix(sy, ty, t) + pDesce * ph * .30; rot = mix(c.r, c.rr, t);
-        o.style.zIndex = 3;
       }
       o.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${s})`;
-      o.style.opacity = op;
     }
 
-    /* frase final */
     fim.style.opacity = pFim;
     fim.style.top = (pastaY + ph + (mob ? 22 : 30) + (1 - pFim) * 20) + "px";
   }
