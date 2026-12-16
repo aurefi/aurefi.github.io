@@ -153,6 +153,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     await loadAlertas();
     await loadNatal();
     await loadInd();
+    await loadImposto();
   }
 
   // Transações por mês + plano atual (se as tabelas ainda não existirem, o cartão mostra o aviso de vazio)
@@ -174,12 +175,14 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   // ---------- Navegação ----------
   function go(p) {
     if (p === "ind" && !parceiro && !ntTem()) p = "dash";   // aba só existe para parceiros e para quem tem o presente de Natal
+    if (impSo() && ["dash", "reports", "pend"].includes(p)) p = "imp";   // cliente só de imposto: a aba Imposto é a página inicial
+    if (p === "imp" && !impTem()) p = "dash";
     page = p;
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("on", b.dataset.page === p));
     if (typeof maisOn === "function") maisOn();
-    $("app-title").textContent = T({ dash: "nav_dash", reports: "nav_reports", pend: "nav_pend", estella: "al_t", ind: "ind_t", account: "nav_account", config: "nav_config" }[p]);
-    ["dash", "reports", "pend", "estella", "ind", "account", "config"].forEach(x => { if (x !== p) $("p-" + x).hidden = true; });
-    if (p === "dash") renderDash(); if (p === "reports") renderReports(); if (p === "pend") renderPend(); if (p === "estella") renderAlertas(); if (p === "config") renderCfg(); if (p === "ind") renderInd();
+    $("app-title").textContent = T({ dash: "nav_dash", reports: "nav_reports", pend: "nav_pend", estella: "al_t", imp: "imp_t", ind: "ind_t", account: "nav_account", config: "nav_config" }[p]);
+    ["dash", "reports", "pend", "estella", "imp", "ind", "account", "config"].forEach(x => { if (x !== p) $("p-" + x).hidden = true; });
+    if (p === "dash") renderDash(); if (p === "reports") renderReports(); if (p === "pend") renderPend(); if (p === "estella") renderAlertas(); if (p === "config") renderCfg(); if (p === "ind") renderInd(); if (p === "imp") renderImp();
     pendBadge(); alBadge();
     reveal($("p-" + p));
     if (p === "account") renderTx();   // depois de aparecer, para o gráfico medir a largura certa
@@ -191,14 +194,17 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   // Celular: barra embaixo com Painel, Relatórios, Pendências, Estella e "Mais" (Indicações, Minha conta, Configurações)
   const mqNav = window.matchMedia("(max-width:900px)");
   const navLinks = document.querySelector(".side-links"), navMaisBtn = $("nav-more"), navSheet = $("nav-sheet");
-  const navMais = ["ind", "account", "config"].map(p => document.querySelector(`.nav-btn[data-page="${p}"]`));
+  const NAV_MAIS = ["imp", "ind", "account", "config"];
+  const navMais = NAV_MAIS.map(p => document.querySelector(`.nav-btn[data-page="${p}"]`));
   function maisOn() {   // pode rodar antes da barra existir: não depende das constantes acima
     const m = $("nav-more"); if (!m) return;
-    m.classList.toggle("on", ["ind", "account", "config"].some(p => { const b = document.querySelector(`.nav-btn[data-page="${p}"]`); return b && b.classList.contains("on"); }));
+    const soImp = document.body.classList.contains("so-imposto");
+    m.classList.toggle("on", ["imp", "ind", "account", "config"].filter(p => !(soImp && p === "imp")).some(p => { const b = document.querySelector(`.nav-btn[data-page="${p}"]`); return b && b.classList.contains("on"); }));
   }
   function fecharMais() { navSheet.hidden = true; navMaisBtn.setAttribute("aria-expanded", "false"); }
   function arrumarNav() {
-    navMais.forEach(b => mqNav.matches ? navSheet.insertBefore(b, $("nav-sheet-back")) : navLinks.insertBefore(b, navMaisBtn));
+    const soImp = document.body.classList.contains("so-imposto");
+    navMais.forEach((b, i) => mqNav.matches && !(soImp && NAV_MAIS[i] === "imp") ? navSheet.insertBefore(b, $("nav-sheet-back")) : navLinks.insertBefore(b, navMaisBtn));
     fecharMais(); maisOn();
   }
   navMaisBtn.addEventListener("click", e => {
@@ -814,6 +820,217 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   let parceiro = null, indicacoes = [];
   const IND_COLS = "id,parceiro_slug,nome,criado_em,status,servico_fechado,data_fechamento,credito_valor,credito_aplicado_em";
   const IND_COLS2 = IND_COLS + ",campanha,meses_ativos";   // colunas da campanha de Natal (SQL de 03/12)
+  // ---------- Imposto: declarações, checklist, questionário, fatura (Relay) e resumo ----------
+  // Documentos e a declaração em PDF ficam no portal do software de imposto (link_docs): nada com SSN/ITIN passa por aqui.
+  let imp = { decls: [], docs: {}, q: {}, ano: null }, servicos = { bookkeeping: true, imposto: false };
+  const IMP_PASSOS = ["docs", "preparo", "revisao", "assinatura", "transmitida", "aceita"];
+  const IMP_Q = [
+    ["endereco", "Você mudou de endereço ou de estado em {a}?", "Did you move (new address or new state) in {a}?"],
+    ["civil", "O seu estado civil mudou (casou, separou, ficou viúvo)?", "Did your marital status change (married, separated, widowed)?"],
+    ["dependentes", "Nasceu, foi adotado ou passou a morar com você algum dependente? Ou algum deixou de ser?", "Did you have, adopt or take in a dependent? Or did someone stop being one?"],
+    ["w2", "Você (ou o cônjuge) trabalhou com salário em folha (W-2)?", "Did you (or your spouse) work for wages (W-2)?"],
+    ["autonomo", "Trabalhou por conta própria ou recebeu 1099 (NEC, MISC, K)?", "Did you work for yourself or receive a 1099 (NEC, MISC, K)?"],
+    ["casa", "Comprou ou vendeu imóvel, ou paga financiamento de casa (Form 1098)?", "Did you buy or sell a home, or do you pay a mortgage (Form 1098)?"],
+    ["saude", "Teve plano de saúde do Marketplace / Obamacare (Form 1095-A)?", "Did you have Marketplace / Obamacare health insurance (Form 1095-A)?"],
+    ["creche", "Pagou creche, babá ou escola de verão para filhos menores de 13 anos?", "Did you pay for daycare, a babysitter or summer camp for children under 13?"],
+    ["estudo", "Pagou faculdade (Form 1098-T) ou juros de empréstimo estudantil?", "Did you pay college tuition (Form 1098-T) or student loan interest?"],
+    ["investimentos", "Vendeu ações, criptomoedas ou outros investimentos?", "Did you sell stocks, crypto or other investments?"],
+    ["aposentadoria", "Colocou dinheiro ou tirou dinheiro de IRA ou 401(k)?", "Did you put money into or take money out of an IRA or 401(k)?"],
+    ["estimado", "Pagou imposto estimado durante o ano (federal ou estadual)?", "Did you make estimated tax payments during the year (federal or state)?"],
+    ["carta", "Recebeu carta do IRS ou do estado?", "Did you get a letter from the IRS or the state?"],
+    ["banco", "A conta para receber a restituição mudou desde a última declaração?", "Has the account for your refund changed since your last return?"]
+  ];
+  // A aba aparece para quem tem declaração e também para todo cliente de bookkeeping (quem não contratou vê o convite)
+  const impTem = () => imp.decls.length > 0 || !!servicos.bookkeeping;
+  const impSo = () => !servicos.bookkeeping && impTem();
+  async function loadImposto() {
+    imp = { decls: [], docs: {}, q: {}, ano: imp.ano };
+    servicos = { bookkeeping: true, imposto: false };
+    try {
+      const sv = await sb.from("cliente_servicos").select("bookkeeping,imposto").eq("cliente_email", folder).maybeSingle();
+      if (!sv.error && sv.data) servicos = sv.data;
+      const d = await sb.from("imposto_declaracoes").select("*").eq("cliente_email", folder).order("ano", { ascending: false }).order("chave");
+      if (!d.error) imp.decls = d.data || [];
+      if (imp.decls.length) {
+        const [docs, q] = await Promise.all([
+          sb.from("imposto_documentos").select("id,declaracao_id,chave,nome,detalhe,ordem,status,cliente_em").in("declaracao_id", imp.decls.map(x => x.id)).order("ordem"),
+          sb.from("imposto_questionario").select("ano,respostas,enviado_em,atualizado_em").eq("cliente_email", folder)
+        ]);
+        if (!docs.error) (docs.data || []).forEach(x => (imp.docs[x.declaracao_id] = imp.docs[x.declaracao_id] || []).push(x));
+        if (!q.error) (q.data || []).forEach(x => { imp.q[x.ano] = x; });
+      }
+    } catch (e) { /* tabelas ainda não criadas */ }
+    const anos = impAnos();
+    if (!anos.includes(imp.ano)) imp.ano = anos[0] || null;
+    impSync();
+  }
+  const impAnos = () => [...new Set(imp.decls.map(x => x.ano))].sort((a, b) => b - a);
+  // Quantas coisas o cliente precisa fazer (documentos faltando + assinatura + fatura em aberto + questionário não enviado)
+  function impPendentes() {
+    let n = 0;
+    imp.decls.filter(d => d.ano === imp.ano).forEach(d => {
+      if (d.status === "docs") n += (imp.docs[d.id] || []).filter(x => x.status === "falta").length;
+      if (d.status === "assinatura") n++;
+      if (d.fatura_valor != null && d.fatura_link && !d.fatura_paga_em) n++;
+    });
+    if (imp.ano && impQAberto() && !(imp.q[imp.ano] && imp.q[imp.ano].enviado_em)) n++;
+    return n;
+  }
+  const impQAberto = () => imp.decls.some(d => d.ano === imp.ano && ["docs", "preparo"].includes(d.status));
+  function impSync() {
+    document.body.classList.toggle("so-imposto", impSo());
+    $("nav-imp").hidden = !impTem();
+    const n = impTem() ? impPendentes() : 0;
+    $("nav-imp-n").hidden = !n; $("nav-imp-n").textContent = n;
+    if (typeof arrumarNav === "function") arrumarNav();
+  }
+  function impLinkBtn(d, chave, cls = "btn btn-gold sm") {
+    return d.link_docs ? `<a class="${cls}" href="${escH(d.link_docs)}" target="_blank" rel="noopener">${T(chave)}</a>` : "";
+  }
+  function impDecl(d, ro) {
+    const idx = ["aceita", "concluida"].includes(d.status) ? IMP_PASSOS.length : IMP_PASSOS.indexOf(d.status);
+    // Datas do passo a passo: etapa feita mostra quando terminou; etapa que falta mostra o prazo (laranja se passou)
+    const et = d.etapas || {}, hoje = hojeISO();
+    const feitoEm = p => (et[p] && et[p].feito) || (p === "transmitida" && d.transmitida_em) || (p === "aceita" && d.aceita_em) || null;
+    const prazoDe = p => (et[p] && et[p].prazo) || (p === "docs" && d.prazo_docs) || (p === "transmitida" && d.prazo) || null;
+    const diaMes = iso => { const [y, m, dd] = iso.split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }); };
+    const passos = IMP_PASSOS.map((p, i) => {
+      const f = feitoEm(p), pz = prazoDe(p), feito = i < idx;
+      const sub = feito ? (f ? `<small class="imp-dt ok">${diaMes(f)}</small>` : "")
+        : pz ? `<small class="imp-dt${pz < hoje ? " late" : ""}">${T("imp_ate").replace("{d}", diaMes(pz))}</small>` : "";
+      return `<li class="${feito ? "feito" : i === idx ? "atual" : ""}"><span>${T("imp_s_" + p)}</span>${sub}</li>`;
+    }).join("");
+    const acao = ["docs", "assinatura"].includes(d.status);
+    const chip = d.status === "concluida" || d.status === "aceita" ? "ok" : acao ? "acao" : "";
+    const botao = d.status === "docs" ? impLinkBtn(d, "imp_b_docs") : d.status === "assinatura" ? impLinkBtn(d, "imp_b_assinar")
+      : ["aceita", "concluida", "transmitida"].includes(d.status) ? impLinkBtn(d, "imp_b_baixar", "btn btn-line sm") : "";
+    let h = `<div class="pcard imp-card"><div class="imp-head"><h2>${escH(d.titulo)}</h2>${d.formulario ? `<small>Form ${escH(d.formulario)}</small>` : ""}
+      <span class="imp-chip ${chip}">${T("imp_s_" + d.status)}</span></div>
+      <ol class="imp-linha">${passos}</ol>
+      <div class="imp-agora${acao ? " acao" : ""}"><p>${T("imp_a_" + d.status)}</p>${botao}</div>`;
+    // Checklist
+    const docs = imp.docs[d.id] || [];
+    if (docs.length) {
+      const prontos = docs.filter(x => x.status !== "falta").length;
+      h += `<div class="imp-sec"><h3>${T("imp_docs_t")} <small>${T("imp_docs_n").replace("{a}", prontos).replace("{b}", docs.length)}</small></h3>
+        <div class="imp-bar"><i style="width:${Math.round(prontos / docs.length * 100)}%"></i></div><ul class="imp-docs">`
+        + docs.map(x => {
+          const pode = !ro && d.status === "docs" && x.status !== "recebido";
+          const acts = x.status === "falta"
+            ? `<button type="button" data-imp-doc="${x.id}" data-st="enviado"${pode ? "" : " disabled"}>${T("imp_d_enviei")}</button><button type="button" data-imp-doc="${x.id}" data-st="nao_tem"${pode ? "" : " disabled"}>${T("imp_d_naotenho")}</button>`
+            : x.status === "recebido" ? "" : `<button type="button" data-imp-doc="${x.id}" data-st="falta"${pode ? "" : " disabled"}>${T("imp_d_desfazer")}</button>`;
+          return `<li><div class="imp-doc-t"><b>${escH(x.nome)}</b>${x.detalhe ? `<span>${escH(x.detalhe)}</span>` : ""}</div>
+            <span class="imp-st ${x.status}">${T("imp_d_" + x.status)}</span><div class="imp-acts">${acts}</div></li>`;
+        }).join("") + `</ul><p class="imp-q-msg err" id="imp-doc-e-${d.id}" hidden>${T("imp_d_e")}</p></div>`;
+    }
+    // Honorários
+    if (d.fatura_valor != null || d.orcamento_valor != null) {
+      const fat = d.fatura_valor != null;
+      h += `<div class="imp-sec"><h3>${T("imp_fat_t")}</h3><div class="imp-fat"><span>${T(fat ? "imp_fat" : "imp_orc")}</span><b>${money2(fat ? d.fatura_valor : d.orcamento_valor)}</b>`
+        + (fat ? (d.fatura_paga_em ? `<span class="pago">${T("imp_pago").replace("{d}", dataLonga(d.fatura_paga_em))}</span>`
+          : `<span>${T("imp_aberto")}</span>${d.fatura_link ? `<a class="btn btn-gold sm" href="${escH(d.fatura_link)}" target="_blank" rel="noopener">${T("imp_pagar")}</a>` : ""}`) : "")
+        + `</div></div>`;
+    }
+    // Resultado
+    if (d.resultado || d.transmitida_em || d.aceita_em || d.estadual) {
+      const cx = [];
+      if (d.resultado === "restituicao") cx.push(`<span class="bom"><b>${money2(d.resultado_valor || 0)}</b>${T("imp_rest")}</span>`);
+      if (d.resultado === "a_pagar") cx.push(`<span><b>${money2(d.resultado_valor || 0)}</b>${T("imp_pagarirs")}</span>`);
+      if (d.resultado === "zero") cx.push(`<span><b>US$ 0</b>${T("imp_zero")}</span>`);
+      if (d.estadual) cx.push(`<span><b style="font-size:15px">${escH(d.estadual)}</b>${T("imp_estadual")}</span>`);
+      if (d.transmitida_em) cx.push(`<span><b style="font-size:16px">${dataLonga(d.transmitida_em)}</b>${T("imp_transm")}</span>`);
+      if (d.aceita_em) cx.push(`<span><b style="font-size:16px">${dataLonga(d.aceita_em)}</b>${T("imp_aceita")}</span>`);
+      h += `<div class="imp-sec"><h3>${T("imp_res_t")}</h3><div class="imp-res">${cx.join("")}</div></div>`;
+    }
+    if (d.nota) h += `<div class="imp-nota"><b>${T("imp_nota")}:</b> ${escH(d.nota)}</div>`;
+    return h + `</div>`;
+  }
+  let impQEditando = false;
+  function impQRender(msg, erro) {
+    const box = $("imp-q"), ano = imp.ano, ro = somenteLeitura();
+    box.hidden = !ano;
+    if (!ano) return;
+    const q = imp.q[ano] || { respostas: {} }, r = q.respostas || {};
+    const aberto = impQAberto();
+    let h = `<h2>${T("imp_q_t").replace("{a}", ano)}</h2>`;
+    const emRevisao = imp.decls.some(d => d.ano === ano && ["revisao", "assinatura"].includes(d.status));
+    if (q.enviado_em && !impQEditando) {
+      h += `<p class="imp-q-ok">${T("imp_q_enviado").replace("{d}", dataLonga(q.enviado_em.slice(0, 10)))}</p>`
+        + (aberto ? `<div class="imp-q-acts"><button type="button" class="btn btn-line sm" id="imp-q-edit"${ro ? " disabled" : ""}>${T("imp_q_editar")}</button></div>`
+          : emRevisao ? `<p class="imp-seg" style="margin-top:10px">${T("imp_q_trava")}</p>` : "");
+      box.innerHTML = h; return;
+    }
+    if (!aberto) { box.hidden = true; return; }   // declaração já adiantada e questionário nunca enviado: o cartão some
+    const pt = currentLang !== "en";
+    h += `<p class="ind-help">${T("imp_q_d")}</p><ol class="imp-q-lista">` + IMP_Q.map(([id, qp, qe]) => {
+      const v = r[id] || {};
+      return `<li><div class="imp-q-p"><span>${escH((pt ? qp : qe).replace("{a}", ano))}</span><div class="imp-sn">
+        <label><input type="radio" name="impq-${id}" value="sim"${v.r === "sim" ? " checked" : ""}${ro ? " disabled" : ""}>${T("imp_q_sim")}</label>
+        <label><input type="radio" name="impq-${id}" value="nao"${v.r === "nao" ? " checked" : ""}${ro ? " disabled" : ""}>${T("imp_q_nao")}</label></div></div>
+        <textarea class="imp-q-d" data-impq-d="${id}" maxlength="400" placeholder="${escH(T("imp_q_det"))}"${v.r === "sim" ? "" : " hidden"}${ro ? " disabled" : ""}>${escH(v.d || "")}</textarea></li>`;
+    }).join("") + `<li><div class="imp-q-p"><span>${T("imp_q_mais")}</span></div><textarea class="imp-q-d" id="impq-mais" maxlength="1000"${ro ? " disabled" : ""}>${escH(r._mais || "")}</textarea></li></ol>
+      <div class="imp-q-acts"><button type="button" class="btn btn-gold sm" id="imp-q-env"${ro ? " disabled" : ""}>${T("imp_q_env")}</button>
+      <button type="button" class="btn btn-line sm" id="imp-q-rasc"${ro ? " disabled" : ""}>${T("imp_q_rasc")}</button>
+      <span class="imp-q-msg${erro ? " err" : ""}" id="imp-q-msg" role="status">${msg || ""}</span></div>`;
+    box.innerHTML = h;
+  }
+  function impQColetar() {
+    const r = {};
+    IMP_Q.forEach(([id]) => {
+      const sel = document.querySelector(`input[name="impq-${id}"]:checked`), d = document.querySelector(`[data-impq-d="${id}"]`);
+      if (sel) r[id] = { r: sel.value, d: sel.value === "sim" && d ? d.value.trim().slice(0, 400) : "" };
+    });
+    const m = $("impq-mais"); if (m && m.value.trim()) r._mais = m.value.trim().slice(0, 1000);
+    return r;
+  }
+  function renderImp() {
+    const ro = somenteLeitura();
+    $("imp-adm").hidden = !ro;
+    const anos = impAnos();
+    if (!anos.length) {   // cliente de bookkeeping que ainda não contratou o imposto com a Aurea: convite
+      const wa = "https://wa.me/13259565160?text=" + encodeURIComponent(T("imp_cv_wa"));
+      $("imp-top").innerHTML = "";
+      $("imp-decls").innerHTML = `<div class="pcard imp-card imp-convite"><span class="nt-tag">${T("imp_cv_tag")}</span><h2>${T("imp_cv_t")}</h2>
+        <p>${T("imp_cv_d")}</p><ul class="imp-cv-lista"><li>${T("imp_cv_1")}</li><li>${T("imp_cv_2")}</li><li>${T("imp_cv_3")}</li></ul>
+        <div class="imp-q-acts"><a class="btn btn-gold sm" href="https://aureafi.com/orcamento-impostos" target="_blank" rel="noopener">${T("imp_cv_form")}</a>
+        <a class="btn btn-line sm" href="${wa}" target="_blank" rel="noopener">${T("imp_cv_whats")}</a></div></div>`;
+      $("imp-q").hidden = true; return;
+    }
+    const ds = imp.decls.filter(d => d.ano === imp.ano);
+    const pzD = ds.map(d => d.prazo_docs).filter(Boolean).sort()[0], pzE = ds.map(d => d.prazo).filter(Boolean).sort()[0];
+    $("imp-top").innerHTML = (anos.length > 1 ? `<label>${T("imp_ano")} <select id="imp-ano">${anos.map(a => `<option value="${a}"${a === imp.ano ? " selected" : ""}>${T("imp_ano_v").replace("{a}", a)}</option>`).join("")}</select></label>` : "")
+      + `<div class="imp-prazos">${pzD ? `<span>${T("imp_pz_docs")} <b>${dataLonga(pzD)}</b></span>` : ""}${pzE ? `<span>${T("imp_pz_ent")} <b>${dataLonga(pzE)}</b></span>` : ""}</div>`;
+    $("imp-decls").innerHTML = ds.map(d => impDecl(d, ro)).join("");
+    impQRender();
+  }
+  $("p-imp").addEventListener("change", e => {
+    if (e.target.id === "imp-ano") { imp.ano = +e.target.value; impQEditando = false; impSync(); renderImp(); return; }
+    const m = /^impq-(.+)$/.exec(e.target.name || "");
+    if (m) { const d = document.querySelector(`[data-impq-d="${m[1]}"]`); if (d) d.hidden = e.target.value !== "sim"; }
+  });
+  $("p-imp").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b || somenteLeitura()) return;
+    if (b.dataset.impDoc) {
+      const id = b.dataset.impDoc, st = b.dataset.st, doc = Object.values(imp.docs).flat().find(x => x.id === id);
+      b.closest(".imp-acts").querySelectorAll("button").forEach(x => { x.disabled = true; });
+      let r; try { r = await sb.rpc("imposto_marcar_doc", { p_id: id, p_status: st }); } catch (x) { r = { error: x }; }
+      if (r.error) { const e2 = $("imp-doc-e-" + (doc && doc.declaracao_id)); if (e2) e2.hidden = false; renderImp(); return; }
+      if (doc) { doc.status = st; doc.cliente_em = new Date().toISOString(); }
+      impSync(); renderImp();
+    } else if (b.id === "imp-q-edit") {
+      impQEditando = true; impQRender();
+    } else if (b.id === "imp-q-env" || b.id === "imp-q-rasc") {
+      const enviar = b.id === "imp-q-env", r = impQColetar();
+      if (enviar) { const falta = IMP_Q.filter(([id]) => !r[id]).length; if (falta) { impQRender(T("imp_q_falta").replace("{n}", falta), true); return; } }
+      const msg = $("imp-q-msg"); msg.className = "imp-q-msg"; msg.textContent = T("imp_q_salvando"); b.disabled = true;
+      let res; try { res = await sb.rpc("imposto_salvar_questionario", { p_ano: imp.ano, p_respostas: r, p_enviar: enviar }); } catch (x) { res = { error: x }; }
+      if (res.error) { b.disabled = false; msg.className = "imp-q-msg err"; msg.textContent = T("imp_q_e"); return; }
+      const ant = imp.q[imp.ano] || {}, agora = new Date().toISOString();
+      imp.q[imp.ano] = { ano: imp.ano, respostas: r, enviado_em: enviar ? agora : ant.enviado_em || null, atualizado_em: agora };
+      if (enviar) { impQEditando = false; impSync(); impQRender(); } else { impQRender(T("imp_q_salvo")); impSync(); }
+    }
+  });
+
   async function loadInd() {
     parceiro = null; indicacoes = [];
     try {
