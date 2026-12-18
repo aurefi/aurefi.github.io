@@ -93,9 +93,36 @@
       </div>
 
       <div class="fr-campo">
+        <label for="tipo"><span data-show="pt">Tipo de empresa</span><span data-show="en">Type of business</span></label>
+        <select id="tipo">
+          <option value="sch_c" data-pt="Autônomo ou LLC de um sócio só" data-en="Self-employed or single-member LLC">Autônomo ou LLC de um sócio só</option>
+          <option value="scorp" data-pt="S-Corp" data-en="S-Corp">S-Corp</option>
+        </select>
+      </div>
+
+      <div class="fr-campo">
         <label for="lucro"><span data-show="pt">Lucro estimado do ano</span><span data-show="en">Expected profit for the year</span></label>
         <div class="fr-dinheiro"><span>$</span><input id="lucro" inputmode="numeric" autocomplete="off" placeholder="60,000"></div>
-        <small><span data-show="pt">O que entra menos as despesas da empresa. Se for uma LLC de um dono só, é o lucro da LLC.</span><span data-show="en">What comes in minus business expenses. For a single-member LLC, it's the LLC's profit.</span></small>
+        <small><span data-show="pt">Lucro líquido do ano, antes das suas retiradas. Retirada não é despesa e não reduz o imposto. Cliente da Aurea: no portal, Painel → Lucro líquido.</span><span data-show="en">Net profit for the year, before your owner draws. Draws are not an expense and don't lower your tax. Aurea clients: in the portal, Dashboard → Net income.</span></small>
+      </div>
+
+      <div class="fr-campo">
+        <label for="periodo"><span data-show="pt">Esse lucro é de</span><span data-show="en">This profit covers</span></label>
+        <select id="periodo">
+          <option value="12" data-pt="O ano inteiro (estimativa)" data-en="The whole year (estimate)">O ano inteiro (estimativa)</option>
+          <option value="1" data-pt="Janeiro" data-en="January">Janeiro</option>
+          <option value="2" data-pt="Janeiro a fevereiro" data-en="January to February">Janeiro a fevereiro</option>
+          <option value="3" data-pt="Janeiro a março" data-en="January to March">Janeiro a março</option>
+          <option value="4" data-pt="Janeiro a abril" data-en="January to April">Janeiro a abril</option>
+          <option value="5" data-pt="Janeiro a maio" data-en="January to May">Janeiro a maio</option>
+          <option value="6" data-pt="Janeiro a junho" data-en="January to June">Janeiro a junho</option>
+          <option value="7" data-pt="Janeiro a julho" data-en="January to July">Janeiro a julho</option>
+          <option value="8" data-pt="Janeiro a agosto" data-en="January to August">Janeiro a agosto</option>
+          <option value="9" data-pt="Janeiro a setembro" data-en="January to September">Janeiro a setembro</option>
+          <option value="10" data-pt="Janeiro a outubro" data-en="January to October">Janeiro a outubro</option>
+          <option value="11" data-pt="Janeiro a novembro" data-en="January to November">Janeiro a novembro</option>
+        </select>
+        <small><span data-show="pt">Se escolher alguns meses, a calculadora projeta o ano inteiro no mesmo ritmo.</span><span data-show="en">If you pick part of the year, the calculator projects the full year at the same pace.</span></small>
       </div>
 
       <div class="fr-campo">
@@ -198,7 +225,7 @@ window.PAGE_DICT = {
     e.target.value = v ? (+v).toLocaleString("en-US") : "";
     calcula(true);
   }));
-  ["estado", "status"].forEach(id => $(id).addEventListener("change", () => calcula(true)));
+  ["estado", "status", "tipo", "periodo"].forEach(id => $(id).addEventListener("change", () => calcula(true)));
 
   function impostoFaixas(renda, limites) {
     let t = 0;
@@ -227,10 +254,32 @@ window.PAGE_DICT = {
   let registrado = false;
   function calcula(usuario) {
     const l = lang(), y = ano, t = T[y];
-    const lucro = num($("lucro").value), pago = num($("pago").value);
+    const lucroDigitado = num($("lucro").value), pago = num($("pago").value);
+    const meses = +$("periodo").value;
+    const lucro = lucroDigitado * 12 / meses;
     const st = $("status").value, estado = $("estado").value;
     $("valoresAno").textContent = (l === "en" ? "IRS values for " : "Valores do IRS de ") + y + ".";
     const res = $("res");
+
+    if ($("tipo").value === "scorp") {
+      const msg = l === "en"
+        ? "Hi! I have an S-Corp and used the estimated tax calculator on Aurea's website. I'd like help figuring out my quarterly taxes."
+        : "Olá! Tenho uma S-Corp e usei a calculadora de estimated tax no site da Aurea. Quero ajuda para calcular meus impostos trimestrais.";
+      res.innerHTML = `<p class="rot">S-Corp</p>
+        <p class="vazio" style="color:var(--cream)">${l === "en"
+          ? "For an S-Corp the math is different. You are paid a salary through payroll, with Social Security and Medicare already withheld, and the rest of the profit has no self-employment tax. This calculator would overstate your tax."
+          : "Para S-Corp a conta é outra. Você recebe salário pela folha, com Social Security e Medicare já retidos, e o resto do lucro não paga self-employment tax. Esta calculadora mostraria um imposto maior do que o real."}</p>
+        <div class="fr-cta">
+          <h3>${l === "en" ? "Let Aurea run the numbers for your S-Corp" : "A Aurea calcula para a sua S-Corp"}</h3>
+          <p>${l === "en" ? "We look at your salary, withholding and profit and tell you exactly what to pay each quarter." : "A gente olha salário, retenções e lucro e diz quanto pagar em cada trimestre."}</p>
+          <div class="fr-acoes">
+            <a class="btn btn-cream" id="waBtn" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${l === "en" ? "Talk on WhatsApp" : "Falar no WhatsApp"}</a>
+          </div>
+        </div>`;
+      $("waBtn").onclick = () => evento("generate_lead", { method: "ferramenta_estimated_tax_scorp" });
+      if (usuario) evento("ferramenta_usada", { ferramenta: "estimated_tax_scorp" });
+      return;
+    }
 
     if (!lucro) {
       res.innerHTML = `<p class="rot">${l === "en" ? "Your estimate" : "Sua estimativa"}</p>
@@ -284,7 +333,9 @@ window.PAGE_DICT = {
     res.innerHTML = `${topo}
       <ul class="fr-datas">${datas}</ul>
       <div class="fr-dica">${dica}</div>
+      ${meses < 12 ? `<p class="fr-aviso-estado">${l === "en" ? `Projected full-year profit: ${usd(lucro)} (${usd(lucroDigitado)} in ${meses} month${meses > 1 ? "s" : ""}).` : `Lucro projetado para o ano: ${usd(lucro)} (${usd(lucroDigitado)} em ${meses} ${meses > 1 ? "meses" : "mês"}).`}</p>` : ""}
       ${avisoEstado}${alto}
+      <p class="fr-detalhe">${l === "en" ? "Estimate based on your book profit. Tax adjustments, such as meals (50% deductible), depreciation and health insurance, can change the final amount." : "Estimativa sobre o lucro contábil. Ajustes fiscais, como refeições (50%), depreciação e plano de saúde, podem mudar o valor final."}</p>
       <details class="fr-detalhe"><summary>${l === "en" ? "See the math" : "Ver a conta"}</summary><table>${linhas}</table></details>
       <div class="fr-acoes">
         ${futuras.length ? `<button type="button" class="btn btn-line" id="ics">${l === "en" ? "Add the due dates to my calendar" : "Adicionar as datas à minha agenda"}</button>` : ""}
