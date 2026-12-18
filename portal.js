@@ -849,6 +849,10 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   // Documentos e a declaração em PDF ficam no portal do software de imposto (link_docs): nada com SSN/ITIN passa por aqui.
   let imp = { decls: [], docs: {}, q: {}, ano: null }, servicos = { bookkeeping: true, imposto: false };
   const IMP_PASSOS = ["docs", "preparo", "revisao", "assinatura", "transmitida", "aceita"];
+  // cliente novo (prospect): Documentos → Orçamento → Carta e sinal → Preparação ...
+  const IMP_PASSOS_ORC = ["docs", "orcamento", "carta", "preparo", "revisao", "assinatura", "transmitida", "aceita"];
+  const impPassos = d => d.com_orcamento || ["orcamento", "carta"].includes(d.status) ? IMP_PASSOS_ORC : IMP_PASSOS;
+  let impAprovando = null;
   const IMP_Q = [
     ["endereco", "Você mudou de endereço ou de estado em {a}?", "Did you move (new address or new state) in {a}?"],
     ["civil", "O seu estado civil mudou (casou, separou, ficou viúvo)?", "Did your marital status change (married, separated, widowed)?"],
@@ -896,12 +900,22 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     imp.decls.filter(d => d.ano === imp.ano).forEach(d => {
       if (d.status === "docs") n += (imp.docs[d.id] || []).filter(x => x.status === "falta").length;
       if (d.status === "assinatura") n++;
+      if (d.status === "orcamento" && d.orcamento_valor != null && !d.orcamento_aprovado_em) n++;
+      if (d.status === "carta") { if (d.carta_link && !d.carta_assinada_em) n++; if (d.sinal_link && !d.sinal_pago_em) n++; }
       if (d.fatura_valor != null && d.fatura_link && !d.fatura_paga_em) n++;
     });
     if (imp.ano && impQAberto() && !(imp.q[imp.ano] && imp.q[imp.ano].enviado_em)) n++;
     return n;
   }
   // questionário do ano: some quando todas as declarações do ano vêm com "questionario": false (ex.: cliente que já respondeu o formulário)
+  // perguntas do ano: as próprias do cliente (campo "perguntas" das declarações) ou, sem elas, as 14 fixas
+  function impQLista() {
+    const proprias = [], vistas = new Set();
+    imp.decls.filter(d => d.ano === imp.ano && d.questionario !== false && Array.isArray(d.perguntas)).forEach(d => d.perguntas.forEach(p => {
+      if (p && p.chave && p.texto && !vistas.has(p.chave)) { vistas.add(p.chave); proprias.push([p.chave, p.texto, p.texto_en || p.texto, p.tipo || "sim_nao"]); }
+    }));
+    return proprias.length ? proprias : IMP_Q.map(q => [q[0], q[1], q[2], "sim_nao"]);
+  }
   const impQUsa = () => imp.decls.some(d => d.ano === imp.ano && d.questionario !== false);
   const impQAberto = () => impQUsa() && imp.decls.some(d => d.ano === imp.ano && ["docs", "preparo"].includes(d.status));
   function impSync() {
@@ -914,27 +928,68 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   function impLinkBtn(d, chave, cls = "btn btn-gold sm") {
     return d.link_docs ? `<a class="${cls}" href="${escH(d.link_docs)}" target="_blank" rel="noopener">${T(chave)}</a>` : "";
   }
+  // Orçamento: o cliente aprova no portal (confirmação em 2 cliques)
+  function impOrcBtn(d, ro) {
+    if (d.orcamento_valor == null) return "";
+    if (d.orcamento_aprovado_em) return `<span class="imp-feito">✓ ${T("imp_orc_ok").replace("{d}", dataLonga(d.orcamento_aprovado_em.slice(0, 10)))}</span>`;
+    if (impAprovando === d.id) return `<div class="imp-conf"><span>${T("imp_orc_conf").replace("{v}", money2(d.orcamento_valor))}</span>
+      <button type="button" class="btn btn-gold sm" data-imp-aprovar-ok="${d.id}">${T("imp_orc_sim")}</button>
+      <button type="button" class="btn btn-line sm" data-imp-aprovar-nao="1">${T("imp_orc_nao")}</button></div>`;
+    return `<button type="button" class="btn btn-gold sm" data-imp-aprovar="${d.id}"${ro ? " disabled" : ""}>${T("imp_orc_btn").replace("{v}", money2(d.orcamento_valor))}</button>`;
+  }
+  // Carta de engajamento e sinal: links de fora (assinatura e Relay); a Aurea marca no JSON quando assinou/pagou
+  function impCartaBtns(d) {
+    const b = [];
+    if (d.carta_assinada_em) b.push(`<span class="imp-feito">✓ ${T("imp_carta_ok").replace("{d}", dataLonga(d.carta_assinada_em))}</span>`);
+    else if (d.carta_link) b.push(`<a class="btn btn-gold sm" href="${escH(d.carta_link)}" target="_blank" rel="noopener">${T("imp_carta_btn")}</a>`);
+    if (d.sinal_pago_em) b.push(`<span class="imp-feito">✓ ${T("imp_sinal_ok").replace("{d}", dataLonga(d.sinal_pago_em))}</span>`);
+    else if (d.sinal_link) b.push(`<a class="btn ${d.carta_assinada_em ? "btn-gold" : "btn-line"} sm" href="${escH(d.sinal_link)}" target="_blank" rel="noopener">${T("imp_sinal_btn").replace("{v}", d.sinal_valor != null ? money2(d.sinal_valor) : "")}</a>`);
+    return b.length ? `<div class="imp-btns">${b.join("")}</div>` : "";
+  }
+  // Prazo do preço early bird (até a carta assinada e o sinal pago)
+  function impEarly(d) {
+    if (!d.early_bird_ate || !["docs", "orcamento", "carta"].includes(d.status)) return "";
+    if (d.carta_assinada_em && d.sinal_pago_em) return `<div class="imp-early ok">✓ ${T("imp_eb_ok")}</div>`;
+    const [y, m, dd] = d.early_bird_ate.split("-").map(Number), fim = new Date(y, m - 1, dd), hoje0 = new Date(); hoje0.setHours(0, 0, 0, 0);
+    const dias = Math.round((fim - hoje0) / 864e5);
+    if (dias < 0) return `<div class="imp-early fim">${T("imp_eb_fim").replace("{d}", dataLonga(d.early_bird_ate))}</div>`;
+    return `<div class="imp-early"><b>${T("imp_eb_t")}</b> ${T("imp_eb_d").replace("{d}", dataLonga(d.early_bird_ate))}
+      <span class="imp-eb-n">${dias === 0 ? T("imp_eb_hoje") : (dias === 1 ? T("imp_eb_1") : T("imp_eb_n").replace("{n}", dias))}</span></div>`;
+  }
+  function impAvisarOrc(d) {
+    const chave = (typeof WEB3FORMS_KEY !== "undefined") ? WEB3FORMS_KEY : "";
+    if (!chave) return;
+    const nome = perfil.nome || folder;
+    fetch("https://api.web3forms.com/submit", {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ access_key: chave, from_name: "Aurea portal", subject: `${nome} ✧ Aprovou o orçamento do imposto`,
+        message: `${nome} aprovou no portal o orçamento da declaração.\n\nLogin: ${folder}\nDeclaração: ${d.titulo} (${d.ano})\nValor: ${money2(d.orcamento_valor)}\n\nPróximo passo: mandar a carta de engajamento e o link do sinal (carta_link e sinal_link no JSON, status "carta").` })
+    }).catch(() => {});
+  }
   function impDecl(d, ro) {
-    const idx = ["aceita", "concluida"].includes(d.status) ? IMP_PASSOS.length : IMP_PASSOS.indexOf(d.status);
+    const PASSOS = impPassos(d);
+    const idx = ["aceita", "concluida"].includes(d.status) ? PASSOS.length : PASSOS.indexOf(d.status);
     // Datas do passo a passo: etapa feita mostra quando terminou; etapa que falta mostra o prazo (laranja se passou)
     const et = d.etapas || {}, hoje = hojeISO();
-    const feitoEm = p => (et[p] && et[p].feito) || (p === "transmitida" && d.transmitida_em) || (p === "aceita" && d.aceita_em) || null;
-    const prazoDe = p => (et[p] && et[p].prazo) || (p === "docs" && d.prazo_docs) || (p === "transmitida" && d.prazo) || null;
+    const feitoEm = p => (et[p] && et[p].feito) || (p === "transmitida" && d.transmitida_em) || (p === "aceita" && d.aceita_em)
+      || (p === "orcamento" && d.orcamento_aprovado_em && d.orcamento_aprovado_em.slice(0, 10)) || null;
+    const prazoDe = p => (et[p] && et[p].prazo) || (p === "docs" && d.prazo_docs) || (p === "transmitida" && d.prazo) || (p === "carta" && d.early_bird_ate) || null;
     const diaMes = iso => { const [y, m, dd] = iso.split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }); };
-    const passos = IMP_PASSOS.map((p, i) => {
+    const passos = PASSOS.map((p, i) => {
       const f = feitoEm(p), pz = prazoDe(p), feito = i < idx;
       const sub = feito ? (f ? `<small class="imp-dt ok">${diaMes(f)}</small>` : "")
         : pz ? `<small class="imp-dt${pz < hoje ? " late" : ""}">${T("imp_ate").replace("{d}", diaMes(pz))}</small>` : "";
       return `<li class="${feito ? "feito" : i === idx ? "atual" : ""}"><span>${T("imp_s_" + p)}</span>${sub}</li>`;
     }).join("");
-    const acao = ["docs", "assinatura"].includes(d.status);
+    const acao = ["docs", "assinatura", "orcamento", "carta"].includes(d.status);
     const chip = d.status === "concluida" || d.status === "aceita" ? "ok" : acao ? "acao" : "";
     const botao = d.status === "docs" ? impLinkBtn(d, "imp_b_docs") : d.status === "assinatura" ? impLinkBtn(d, "imp_b_assinar")
-      : ["aceita", "concluida", "transmitida"].includes(d.status) ? impLinkBtn(d, "imp_b_baixar", "btn btn-line sm") : "";
+      : ["aceita", "concluida", "transmitida"].includes(d.status) ? impLinkBtn(d, "imp_b_baixar", "btn btn-line sm")
+      : d.status === "orcamento" ? impOrcBtn(d, ro) : d.status === "carta" ? impCartaBtns(d) : "";
     let h = `<div class="pcard imp-card"><div class="imp-head"><h2>${escH(d.titulo)}</h2>${d.formulario ? `<small>Form ${escH(d.formulario)}</small>` : ""}
       <span class="imp-chip ${chip}">${T("imp_s_" + d.status)}</span></div>
-      <ol class="imp-linha">${passos}</ol>
-      <div class="imp-agora${acao ? " acao" : ""}"><p>${T("imp_a_" + d.status)}</p>${botao}</div>`;
+      <ol class="imp-linha" style="--np:${PASSOS.length}">${passos}</ol>
+      <div class="imp-agora${acao ? " acao" : ""}"><p>${T("imp_a_" + d.status)}</p>${botao}</div>${impEarly(d)}`;
     // Checklist
     const docs = imp.docs[d.id] || [];
     if (docs.length) {
@@ -989,9 +1044,13 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     }
     if (!aberto) { box.hidden = true; return; }   // declaração já adiantada e questionário nunca enviado: o cartão some
     const pt = currentLang !== "en";
-    h += `<p class="ind-help">${T("imp_q_d")}</p><ol class="imp-q-lista">` + IMP_Q.map(([id, qp, qe]) => {
-      const v = r[id] || {};
-      return `<li><div class="imp-q-p"><span>${escH((pt ? qp : qe).replace("{a}", ano))}</span><div class="imp-sn">
+    const lista = impQLista(), proprias = lista.some(x => x[3] !== "sim_nao") || lista.length !== IMP_Q.length || lista[0][0] !== IMP_Q[0][0];
+    h += `<p class="ind-help">${T(proprias ? "imp_q_d2" : "imp_q_d")}</p><ol class="imp-q-lista">` + lista.map(([id, qp, qe, tipo]) => {
+      const v = r[id] || {}, txt = escH((pt ? qp : qe).replace("{a}", ano));
+      if (tipo === "texto") return `<li><div class="imp-q-p"><span>${txt}</span></div>
+        <textarea class="imp-q-d" data-impq-t="${id}" maxlength="1000"${ro ? " disabled" : ""}>${escH(v.d || "")}</textarea></li>`;
+      if (tipo === "data") return `<li><div class="imp-q-p"><span>${txt}</span><input type="date" class="imp-q-dt" data-impq-dt="${id}" value="${escH(v.d || "")}"${ro ? " disabled" : ""}></div></li>`;
+      return `<li><div class="imp-q-p"><span>${txt}</span><div class="imp-sn">
         <label><input type="radio" name="impq-${id}" value="sim"${v.r === "sim" ? " checked" : ""}${ro ? " disabled" : ""}>${T("imp_q_sim")}</label>
         <label><input type="radio" name="impq-${id}" value="nao"${v.r === "nao" ? " checked" : ""}${ro ? " disabled" : ""}>${T("imp_q_nao")}</label></div></div>
         <textarea class="imp-q-d" data-impq-d="${id}" maxlength="400" placeholder="${escH(T("imp_q_det"))}"${v.r === "sim" ? "" : " hidden"}${ro ? " disabled" : ""}>${escH(v.d || "")}</textarea></li>`;
@@ -1003,7 +1062,12 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   }
   function impQColetar() {
     const r = {};
-    IMP_Q.forEach(([id]) => {
+    impQLista().forEach(([id, , , tipo]) => {
+      if (tipo === "texto" || tipo === "data") {
+        const el = document.querySelector(tipo === "texto" ? `[data-impq-t="${id}"]` : `[data-impq-dt="${id}"]`), val = el ? el.value.trim().slice(0, 1000) : "";
+        if (val) r[id] = { r: tipo, d: val };
+        return;
+      }
       const sel = document.querySelector(`input[name="impq-${id}"]:checked`), d = document.querySelector(`[data-impq-d="${id}"]`);
       if (sel) r[id] = { r: sel.value, d: sel.value === "sim" && d ? d.value.trim().slice(0, 400) : "" };
     });
@@ -1037,6 +1101,16 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   });
   $("p-imp").addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b || somenteLeitura()) return;
+    if (b.dataset.impAprovar) { impAprovando = b.dataset.impAprovar; renderImp(); return; }
+    if (b.dataset.impAprovarNao) { impAprovando = null; renderImp(); return; }
+    if (b.dataset.impAprovarOk) {
+      const d = imp.decls.find(x => x.id === b.dataset.impAprovarOk); b.disabled = true;
+      let r; try { r = await sb.rpc("imposto_aprovar_orcamento", { p_id: d.id }); } catch (x) { r = { error: x }; }
+      impAprovando = null;
+      if (r.error) { renderImp(); const e2 = $("imp-doc-e-" + d.id); if (e2) e2.hidden = false; return; }
+      d.orcamento_aprovado_em = r.data || new Date().toISOString(); d.status = "carta";
+      impAvisarOrc(d); impSync(); renderImp(); return;
+    }
     if (b.dataset.impDoc) {
       const id = b.dataset.impDoc, st = b.dataset.st, doc = Object.values(imp.docs).flat().find(x => x.id === id);
       b.closest(".imp-acts").querySelectorAll("button").forEach(x => { x.disabled = true; });
@@ -1048,7 +1122,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       impQEditando = true; impQRender();
     } else if (b.id === "imp-q-env" || b.id === "imp-q-rasc") {
       const enviar = b.id === "imp-q-env", r = impQColetar();
-      if (enviar) { const falta = IMP_Q.filter(([id]) => !r[id]).length; if (falta) { impQRender(T("imp_q_falta").replace("{n}", falta), true); return; } }
+      if (enviar) { const falta = impQLista().filter(([id]) => !r[id]).length; if (falta) { impQRender(T("imp_q_falta").replace("{n}", falta), true); return; } }
       const msg = $("imp-q-msg"); msg.className = "imp-q-msg"; msg.textContent = T("imp_q_salvando"); b.disabled = true;
       let res; try { res = await sb.rpc("imposto_salvar_questionario", { p_ano: imp.ano, p_respostas: r, p_enviar: enviar }); } catch (x) { res = { error: x }; }
       if (res.error) { b.disabled = false; msg.className = "imp-q-msg err"; msg.textContent = T("imp_q_e"); return; }
