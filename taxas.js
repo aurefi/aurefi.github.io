@@ -1,5 +1,5 @@
 /* =====================================================================
-   VALORES DO IRS POR ANO, usados pelas ferramentas de aureafi.com/ferramentas
+   VALORES DO IRS POR ANO, usados pelas ferramentas de aureafi.com/tools
    Atualizar uma vez por ano, quando o IRS publicar a Revenue Procedure de
    inflação (outubro ou novembro) e o SSA publicar o wage base (outubro).
 
