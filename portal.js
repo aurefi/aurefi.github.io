@@ -27,6 +27,9 @@ function showPre(v) { ["v-loading", "v-setup", "v-login", "v-novasenha"].forEach
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   showPre("v-setup");
 } else {
+  // entrada pelo link do e-mail: o Supabase devolve o login (ou o erro) no endereço; guardar antes de ele limpar
+  const lkUrl = location.hash + location.search;
+  const lkVeio = /access_token=|[?&]code=/.test(lkUrl), lkErro = /error_code=otp_expired|error=access_denied/.test(lkUrl);
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
   // ---------- Estado ----------
@@ -701,7 +704,14 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     } catch (e) { /* tabela ainda não criada */ }
     const meses = pdMeses();
     if (!meses.includes(pdMes)) pdMes = meses.find(m => pdAbertas(m).length) || meses[0] || null;
+    // link do aviso de WhatsApp (aureafi.com/pendencias ou portal.html?pend=2026-11): depois do login, abre direto a aba Pendências, no mês do aviso
+    let pdLink = null; try { pdLink = sessionStorage.getItem("aurea_pend"); sessionStorage.removeItem("aurea_pend"); } catch (e) {}
+    if (pdLink && meses.length && !somenteLeitura()) {
+      if (meses.includes(pdLink)) pdMes = pdLink;
+      setTimeout(() => swap(() => go("pend")), 300);
+    }
   }
+  try { const m = location.search.match(/[?&]pend=([0-9]{4}-[0-9]{2}|1)\b/); if (m) { sessionStorage.setItem("aurea_pend", m[1]); history.replaceState(null, "", location.pathname + location.hash); } } catch (e) {}
   const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const pdVencida = x => hojeISO() > x.prazo;
   const pdFechada = x => pdVencida(x) || !["pendente", "respondida"].includes(x.status);
@@ -1424,6 +1434,18 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     $("pd-list").innerHTML = ord.map(x => pdCard(x, ro)).join("");
   }
 
+  // contador de pendências preso no topo ao rolar (fica compacto, sem a ajuda e o prazo)
+  function pdFixo() {
+    const h = $("pd-head"); if (!h || h.hidden || $("p-pend").hidden) return;
+    const t1 = document.querySelector(".app-top h1"), t2 = document.querySelector(".app-top");
+    const cab = getComputedStyle(t1).position === "sticky" ? t1 : getComputedStyle(t2).position === "sticky" ? t2 : null;
+    let topo = cab ? Math.max(0, Math.round(cab.getBoundingClientRect().bottom)) : 0;
+    const fio = cab && cab.querySelector(".xmas");   // pisca-pisca de Natal pendurado no título: o contador fica logo abaixo dele
+    if (fio) topo = Math.max(topo, Math.round(fio.getBoundingClientRect().bottom) + 4);
+    h.style.setProperty("--pdtop", topo + "px");
+    h.classList.toggle("fixo", h.getBoundingClientRect().top <= topo + 1 && window.scrollY > 40);
+  }
+  window.addEventListener("scroll", pdFixo, { passive: true }); window.addEventListener("resize", pdFixo);
   let pdVariosPrazos = false;
   function pdCard(x, ro) {
     const fechada = pdFechada(x), resp = pdResolvida(x), editando = !!pdAberta[x.id] && !fechada && !ro;
@@ -1720,7 +1742,52 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     $("files-msg").textContent = "";
     await abrirConta(email);
   }
-  sb.auth.getSession().then(({ data: d }) => render(d.session));
+  sb.auth.getSession().then(({ data: d }) => {
+    if (d.session && lkVeio) sessaoMarcarLogin();   // entrou agora pelo link: conta como login novo
+    if (lkVeio || lkErro) { try { history.replaceState(null, "", location.pathname + location.search.replace(/[?&](code|error|error_code|error_description)=[^&]*/g, "")); } catch (e) {} }
+    render(d.session);
+    if (!d.session && lkErro) { lkModo(true); const m = $("lk-msg"); m.className = "msg"; m.textContent = T("lk_venceu"); }
+  });
+
+  // ---------- Entrar sem senha: link + código por e-mail ----------
+  function lkModo(on) {
+    $("login-form").hidden = on; $("lk-abrir").hidden = on; document.querySelector("#v-login > .sub").hidden = on; document.querySelector(".lk-or").hidden = on; $("lk-form").hidden = !on;
+    if (on) { if (!$("lk-email").value) $("lk-email").value = $("l-email").value.trim(); setTimeout(() => $("lk-email").focus(), 50); }
+    else { $("lk-msg").textContent = ""; }
+  }
+  $("lk-abrir").addEventListener("click", () => lkModo(true));
+  $("lk-voltar").addEventListener("click", () => lkModo(false));
+  $("lk-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = $("lk-email").value.trim().toLowerCase(), msg = $("lk-msg"), btn = $("lk-enviar");
+    msg.className = "msg";
+    if (!email) { msg.textContent = T("lk_fill"); return; }
+    btn.disabled = true; msg.textContent = T("lk_wait"); msg.classList.add("ok");
+    // volta para o mesmo lugar (ex.: o link das pendências do WhatsApp)
+    let volta = location.origin + location.pathname;
+    try { const p = sessionStorage.getItem("aurea_pend"); if (p) volta += "?pend=" + p; } catch (er) {}
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: volta } });
+    btn.disabled = false;
+    const st = error && (error.status || 0), txt = error ? String(error.message || "").toLowerCase() : "";
+    if (error && (st === 429 || /second|rate/.test(txt))) { msg.className = "msg"; msg.textContent = T("lk_espera"); return; }
+    // e-mail sem conta: responde igual, para não revelar quem é cliente
+    if (error && !/signups not allowed|not found|otp_disabled/.test(txt)) { msg.className = "msg"; msg.textContent = T("lk_err"); return; }
+    msg.className = "msg ok"; msg.textContent = T("lk_sent");
+    btn.textContent = T("lk_resend"); $("lk-cod-box").hidden = false;
+  });
+  async function lkEntrarCodigo() {
+    const email = $("lk-email").value.trim().toLowerCase(), token = $("lk-cod").value.replace(/\D/g, ""), msg = $("lk-msg"), btn = $("lk-entrar");
+    msg.className = "msg";
+    if (token.length < 6) { msg.textContent = T("lk_cod_fill"); return; }
+    btn.disabled = true; msg.textContent = T("m_wait"); msg.classList.add("ok");
+    const { data: d, error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+    btn.disabled = false;
+    if (error || !d.session) { msg.className = "msg"; msg.textContent = T("lk_cod_bad"); return; }
+    msg.textContent = ""; $("lk-cod").value = ""; sessaoMarcarLogin(); lkModo(false);
+    swap(() => render(d.session));
+  }
+  $("lk-entrar").addEventListener("click", lkEntrarCodigo);
+  $("lk-cod").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); lkEntrarCodigo(); } });
 
   $("login-form").addEventListener("submit", async e => {
     e.preventDefault();

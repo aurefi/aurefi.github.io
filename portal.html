@@ -29,7 +29,17 @@
 .pd-months button{border:1px solid var(--line);background:#FFFDF9;padding:8px 14px;border-radius:999px;font:600 14px var(--sans);cursor:pointer;color:var(--ink)}
 .pd-months button.on{background:var(--ink);border-color:var(--ink);color:var(--cream-2)}
 .pd-months button i{font-style:normal;display:inline-block;margin-left:6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#eb6834;color:#fff;font-size:11px;line-height:18px}
+.lk-or{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:var(--muted);font-size:13px}
+.lk-or::before,.lk-or::after{content:"";flex:1;height:1px;background:var(--line,#e6dccb)}
+.lk-btn{width:100%;background:transparent;border:1px solid var(--ink,#1b231f);color:var(--ink,#1b231f)}
+#lk-form .sub{margin-top:0}#lk-cod-box{margin-top:18px}
+#lk-cod{letter-spacing:6px;font-size:20px;text-align:center}
+.lk-voltar{display:block;margin:12px auto 0;background:none;border:0;padding:4px;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}
 .pd-head{max-width:720px;margin-bottom:14px}
+.pd-head{position:sticky;top:var(--pdtop,0px);z-index:20;transition:padding .15s}
+.pd-head.fixo{padding-top:12px;padding-bottom:12px;box-shadow:0 6px 16px rgba(60,40,10,.10)}
+.pd-head.fixo .pd-help,.pd-head.fixo #pd-prazo,.pd-head.fixo .pd-more{display:none}
+.pd-head.fixo .pd-head-t b{font-size:17px}.pd-head.fixo .pd-bar{margin:8px 0 0}
 .pd-head-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .pd-head-t b{font-size:20px}.pd-head-t span{color:var(--muted)}
 .pd-bar{height:8px;border-radius:999px;background:#EFE5D6;margin:12px 0 10px;overflow:hidden}
@@ -452,6 +462,21 @@
         <button class="btn btn-dark" type="submit" data-i18n="login_btn">Entrar</button>
         <p class="msg" id="login-msg" role="status"></p>
       </form>
+      <div class="lk-or"><span data-i18n="lk_or">ou</span></div>
+      <button type="button" class="btn lk-btn" id="lk-abrir" data-i18n="lk_btn">Entrar sem senha (receber link por e-mail)</button>
+      <form id="lk-form" novalidate hidden>
+        <p class="sub" data-i18n="lk_d">Digite o seu e-mail. A Aurea manda na hora um link para entrar e um código de 6 números.</p>
+        <label for="lk-email" data-i18n="email">E-mail</label>
+        <input id="lk-email" type="email" autocomplete="username" required>
+        <button class="btn btn-dark" type="submit" id="lk-enviar" data-i18n="lk_send">Enviar link</button>
+        <div id="lk-cod-box" hidden>
+          <label for="lk-cod" data-i18n="lk_cod">Ou digite o código que chegou no e-mail</label>
+          <input id="lk-cod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*">
+          <button class="btn btn-dark" type="button" id="lk-entrar" data-i18n="login_btn">Entrar</button>
+        </div>
+        <p class="msg" id="lk-msg" role="status"></p>
+        <button type="button" class="lk-voltar" id="lk-voltar" data-i18n="lk_back">Voltar para entrar com senha</button>
+      </form>
       <p class="help"><span data-i18n="forgot">Esqueceu a senha ou ainda não tem acesso?</span> <a class="wa-link" href="https://wa.me/13259565160" target="_blank" rel="noopener" data-i18n="forgot_link">Fale com a Aurea no WhatsApp</a>.</p>
     </div>
     <div id="v-novasenha" class="card-box" hidden>
@@ -847,6 +872,9 @@ window.PAGE_DICT = {
     acc_t:"Dados de acesso", pw_t:"Trocar senha", pw_new:"Nova senha (mínimo de 10 caracteres)", pw_conf:"Repita a nova senha", pw_save:"Salvar nova senha",
     help_q:"Dúvidas sobre os seus números?", help_wa:"Fale com a Aurea no WhatsApp",
     v_new:"Abrir em nova aba", v_dl:"Baixar",
+    lk_or:"ou", lk_btn:"Entrar sem senha (receber link por e-mail)", lk_d:"Digite o seu e-mail. A Aurea manda na hora um link para entrar e um código de 6 números.", lk_send:"Enviar link", lk_cod:"Ou digite o código que chegou no e-mail", lk_back:"Voltar para entrar com senha",
+    lk_fill:"Digite o seu e-mail.", lk_wait:"Enviando...", lk_sent:"Pronto! Se este e-mail tem acesso ao portal, o link chega em até 1 minuto. Olhe também o spam.", lk_resend:"Enviar de novo", lk_espera:"Espere um minuto antes de pedir outro link.", lk_err:"Não foi possível enviar agora. Tente de novo em alguns minutos ou fale com a Aurea no WhatsApp.",
+    lk_cod_fill:"Digite o código de 6 números.", lk_cod_bad:"Código errado ou vencido. Peça um link novo.", lk_venceu:"Esse link já foi usado ou venceu (vale 1 hora). Peça um novo abaixo.",
     m_fill:"Preencha e-mail e senha.", m_bad:"E-mail ou senha incorretos.", m_wait:"Entrando...",
     m_err:"Não foi possível carregar os dados. Tente novamente em instantes.",
     m_open:"Abrir", m_short:"A senha precisa ter pelo menos 10 caracteres.", m_sessao:"Por segurança, você saiu do portal depois de um tempo sem uso. Entre de novo com a sua senha.", m_temp:"Escolha uma senha sua, diferente da senha provisória que a Aurea enviou.", ns_t:"Crie a sua senha", ns_d:"Por segurança, troque a senha provisória que a Aurea enviou por uma senha só sua. É só desta vez.", ns_btn:"Salvar e entrar", ns_tip:"Dica: use uma frase fácil de lembrar, com 10 caracteres ou mais. A Aurea nunca pede a sua senha.", ns_out:"Sair", m_diff:"As senhas não são iguais.",
@@ -899,6 +927,9 @@ window.PAGE_DICT = {
     acc_t:"Sign-in details", pw_t:"Change password", pw_new:"New password (at least 10 characters)", pw_conf:"Repeat the new password", pw_save:"Save new password",
     help_q:"Questions about your numbers?", help_wa:"Message Aurea on WhatsApp",
     v_new:"Open in new tab", v_dl:"Download",
+    lk_or:"or", lk_btn:"Sign in without a password (email me a link)", lk_d:"Enter your email. Aurea will send you a sign-in link and a 6-digit code right away.", lk_send:"Send link", lk_cod:"Or type the code from the email", lk_back:"Back to sign in with password",
+    lk_fill:"Please enter your email.", lk_wait:"Sending...", lk_sent:"Done! If this email has portal access, the link arrives within 1 minute. Check your spam folder too.", lk_resend:"Send again", lk_espera:"Please wait a minute before asking for another link.", lk_err:"We couldn't send it right now. Try again in a few minutes or message Aurea on WhatsApp.",
+    lk_cod_fill:"Please enter the 6-digit code.", lk_cod_bad:"Wrong or expired code. Ask for a new link.", lk_venceu:"This link was already used or has expired (valid for 1 hour). Ask for a new one below.",
     m_fill:"Please enter your email and password.", m_bad:"Incorrect email or password.", m_wait:"Signing in...",
     m_err:"We couldn't load your data. Please try again in a moment.",
     m_open:"Open", m_short:"The password must have at least 10 characters.", m_sessao:"For your security, you were signed out after a while without activity. Please sign in again.", m_temp:"Choose your own password, different from the temporary one Aurea sent you.", ns_t:"Create your password", ns_d:"For your security, replace the temporary password Aurea sent you with one that is only yours. You only need to do this once.", ns_btn:"Save and continue", ns_tip:"Tip: use a phrase that is easy to remember, 10 characters or more. Aurea will never ask for your password.", ns_out:"Sign out", m_diff:"The passwords don't match.",
@@ -919,6 +950,6 @@ window.PAGE_DICT = {
 <script src="main.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="portal.js?v=20261217c"></script>
+<script src="portal.js?v=20261218a"></script>
 </body>
 </html>
