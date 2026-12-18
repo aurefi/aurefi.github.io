@@ -154,6 +154,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     await loadNatal();
     await loadInd();
     await loadImposto();
+    await loadInvoices();
   }
 
   // Transações por mês + plano atual (se as tabelas ainda não existirem, o cartão mostra o aviso de vazio)
@@ -177,12 +178,13 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     if (p === "ind" && !parceiro && !ntTem()) p = "dash";   // aba só existe para parceiros e para quem tem o presente de Natal
     if (impSo() && ["dash", "reports", "pend"].includes(p)) p = "imp";   // cliente só de imposto: a aba Imposto é a página inicial
     if (p === "imp" && !impTem()) p = "dash";
+    if (p === "inv" && !invTem()) p = impSo() ? "imp" : "dash";
     page = p;
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("on", b.dataset.page === p));
     if (typeof maisOn === "function") maisOn();
-    $("app-title").textContent = T({ dash: "nav_dash", reports: "nav_reports", pend: "nav_pend", estella: "al_t", imp: "imp_t", ind: "ind_t", account: "nav_account", config: "nav_config" }[p]);
-    ["dash", "reports", "pend", "estella", "imp", "ind", "account", "config"].forEach(x => { if (x !== p) $("p-" + x).hidden = true; });
-    if (p === "dash") renderDash(); if (p === "reports") renderReports(); if (p === "pend") renderPend(); if (p === "estella") renderAlertas(); if (p === "config") renderCfg(); if (p === "ind") renderInd(); if (p === "imp") renderImp();
+    $("app-title").textContent = T({ dash: "nav_dash", reports: "nav_reports", pend: "nav_pend", estella: "al_t", imp: "imp_t", inv: "inv_t", ind: "ind_t", account: "nav_account", config: "nav_config" }[p]);
+    ["dash", "reports", "pend", "estella", "imp", "inv", "ind", "account", "config"].forEach(x => { if (x !== p) $("p-" + x).hidden = true; });
+    if (p === "dash") renderDash(); if (p === "reports") renderReports(); if (p === "pend") renderPend(); if (p === "estella") renderAlertas(); if (p === "config") renderCfg(); if (p === "ind") renderInd(); if (p === "imp") renderImp(); if (p === "inv") renderInv();
     pendBadge(); alBadge();
     reveal($("p-" + p));
     if (p === "account") renderTx();   // depois de aparecer, para o gráfico medir a largura certa
@@ -194,12 +196,12 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   // Celular: barra embaixo com Painel, Relatórios, Pendências, Estella e "Mais" (Indicações, Minha conta, Configurações)
   const mqNav = window.matchMedia("(max-width:900px)");
   const navLinks = document.querySelector(".side-links"), navMaisBtn = $("nav-more"), navSheet = $("nav-sheet");
-  const NAV_MAIS = ["imp", "ind", "account", "config"];
+  const NAV_MAIS = ["imp", "inv", "ind", "account", "config"];
   const navMais = NAV_MAIS.map(p => document.querySelector(`.nav-btn[data-page="${p}"]`));
   function maisOn() {   // pode rodar antes da barra existir: não depende das constantes acima
     const m = $("nav-more"); if (!m) return;
     const soImp = document.body.classList.contains("so-imposto");
-    m.classList.toggle("on", ["imp", "ind", "account", "config"].filter(p => !(soImp && p === "imp")).some(p => { const b = document.querySelector(`.nav-btn[data-page="${p}"]`); return b && b.classList.contains("on"); }));
+    m.classList.toggle("on", ["imp", "inv", "ind", "account", "config"].filter(p => !(soImp && p === "imp")).some(p => { const b = document.querySelector(`.nav-btn[data-page="${p}"]`); return b && b.classList.contains("on"); }));
   }
   function fecharMais() { navSheet.hidden = true; navMaisBtn.setAttribute("aria-expanded", "false"); }
   function arrumarNav() {
@@ -1030,6 +1032,250 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       if (enviar) { impQEditando = false; impSync(); impQRender(); } else { impQRender(T("imp_q_salvo")); impSync(); }
     }
   });
+
+  // ---------- Invoices (extra de emissão de invoices): a receber, pedidos, lista, PDF e gráfico com a faixa ----------
+  let inv = { ativo: false, faixa: null, incluso: false, testeAte: null, testeUsado: false, clientes: [], invoices: [], pedidos: [], faixas: [] }, invFiltro = "abertas", invForm = false, invMsg = "", invConfirma = false, invErro = "";
+  const invTem = () => !!servicos.bookkeeping || inv.ativo;   // cliente só de imposto não vê a aba (a não ser que tenha o extra)
+  async function loadInvoices() {
+    inv = { ativo: false, faixa: null, incluso: false, testeAte: null, testeUsado: false, clientes: [], invoices: [], pedidos: [], faixas: [] };
+    try {
+      const sv = await sb.from("cliente_servicos").select("invoices,invoices_faixa,invoices_incluso,invoices_teste_ate,invoices_teste_em").eq("cliente_email", folder).maybeSingle();
+      if (!sv.error && sv.data) {
+        inv.ativo = !!sv.data.invoices; inv.faixa = sv.data.invoices_faixa; inv.incluso = !!sv.data.invoices_incluso;
+        inv.testeAte = sv.data.invoices_teste_ate; inv.testeUsado = !!sv.data.invoices_teste_em;
+      }
+      if (inv.ativo) {
+        const [c, i, p, f] = await Promise.all([
+          sb.from("inv_clientes").select("id,nome,email").eq("cliente_email", folder).eq("ativo", true).order("nome"),
+          sb.from("inv_invoices").select("*").eq("cliente_email", folder).order("data", { ascending: false }),
+          sb.from("inv_pedidos").select("id,criado_em,cliente_id,cliente_novo,total,status,prazo,invoice_numero").eq("cliente_email", folder).order("criado_em", { ascending: false }),
+          sb.from("invoices_faixas").select("nome,minimo,maximo").order("ordem")
+        ]);
+        if (!c.error) inv.clientes = c.data || [];
+        if (!i.error) inv.invoices = i.data || [];
+        if (!p.error) inv.pedidos = p.data || [];
+        if (!f.error) inv.faixas = f.data || [];
+      }
+    } catch (e) { /* tabelas ainda não criadas */ }
+    invSync();
+  }
+  const invDiasAtraso = x => x.vencimento ? Math.round((new Date(hojeISO() + "T12:00:00") - new Date(x.vencimento + "T12:00:00")) / 864e5) : 0;
+  function invStatus(x) {
+    if (x.anulada) return "anulada";
+    if (+x.saldo <= 0) return "paga";
+    if (invDiasAtraso(x) > 0) return "vencida";
+    return +x.saldo < +x.total ? "parcial" : "aberta";
+  }
+  function invSync() {
+    $("nav-inv").hidden = !invTem();
+    const venc = inv.invoices.filter(x => invStatus(x) === "vencida").length;
+    $("nav-inv-n").hidden = !venc; $("nav-inv-n").textContent = venc;
+  }
+  // Contagem do mês: cada invoice vale 1, a recorrente vale meia; anuladas não contam
+  function invPorMes() {
+    const m = {};
+    inv.invoices.filter(x => !x.anulada).forEach(x => { const k = x.data.slice(0, 7); m[k] = (m[k] || 0) + (x.recorrente ? 0.5 : 1); });
+    return m;
+  }
+  const invClienteNome = p => p.cliente_novo ? p.cliente_novo.nome : ((inv.clientes.find(c => c.id === p.cliente_id) || {}).nome || "—");
+  function renderInv() {
+    const ro = somenteLeitura();
+    $("inv-adm").hidden = !ro;
+    const box = $("inv-body");
+    if (!inv.ativo) {
+      const wa = "https://wa.me/13259565160?text=" + encodeURIComponent(T("inv_cv_wa"));
+      const podeTeste = !inv.testeUsado;
+      box.innerHTML = `<div class="pcard inv-convite"><span class="nt-tag">${T("inv_cv_tag")}</span><h2>${T("inv_cv_t")}</h2><p>${T("inv_cv_d")}</p>
+        <ul><li>${T("inv_cv_1")}</li><li>${T("inv_cv_2")}</li><li>${T("inv_cv_3")}</li><li>${T("inv_cv_4")}</li></ul>`
+        + (invConfirma ? `<div class="inv-teste-box"><b>${T("inv_teste_t")}</b><p>${T("inv_teste_d")}</p>${invErro ? `<p class="inv-err" role="alert">${invErro}</p>` : ""}
+            <div class="imp-q-acts"><button type="button" class="btn btn-gold sm" id="inv-teste-ok"${ro ? " disabled" : ""}>${T("inv_teste_ok")}</button><button type="button" class="btn btn-line sm" id="inv-teste-nao">${T("inv_teste_nao")}</button></div></div>`
+          : `<div class="imp-q-acts">${podeTeste ? `<button type="button" class="btn btn-gold sm" id="inv-teste"${ro ? " disabled" : ""}>${T("inv_teste_btn")}</button>` : ""}
+            <a class="btn ${podeTeste ? "btn-line" : "btn-gold"} sm" href="${wa}" target="_blank" rel="noopener">${T("inv_cv_whats")}</a></div>`) + `</div>`;
+      return;
+    }
+    const validas = inv.invoices.filter(x => !x.anulada && +x.saldo > 0);
+    const receber = validas.reduce((t, x) => t + +x.saldo, 0);
+    const vencidas = validas.filter(x => invDiasAtraso(x) > 0), vencido = vencidas.reduce((t, x) => t + +x.saldo, 0);
+    const mesAtual = hojeISO().slice(0, 7), noMes = invPorMes()[mesAtual] || 0;
+    const ag = [0, 0, 0, 0, 0];
+    validas.forEach(x => { const d = invDiasAtraso(x); ag[d <= 0 ? 0 : d <= 30 ? 1 : d <= 60 ? 2 : d <= 90 ? 3 : 4] += +x.saldo; });
+    let h = `<div class="inv-wrap"><div class="inv-kpis">
+        <div class="inv-kpi"><small>${T("inv_receber")}</small><b>${money2(receber)}</b><span>${validas.length === 1 ? T("inv_n1") : T("inv_n").replace("{n}", validas.length)}</span></div>
+        <div class="inv-kpi${vencido ? " alerta" : ""}"><small>${T("inv_vencido")}</small><b>${money2(vencido)}</b><span>${vencidas.length === 1 ? T("inv_n1") : T("inv_n").replace("{n}", vencidas.length)}</span></div>
+        <div class="inv-kpi"><small>${T("inv_mes")}</small><b>${nFmt(noMes)}</b><span>${mTitle(mesAtual)}</span></div></div>
+      <div class="inv-aging">${["inv_a0", "inv_a1", "inv_a2", "inv_a3", "inv_a4"].map((k, i) => `<div class="a${i}"><small>${T(k)}</small><b>${money2(ag[i])}</b></div>`).join("")}</div>
+      <div class="inv-acoes" style="margin-top:16px"><button type="button" class="btn btn-gold sm" id="inv-novo"${ro ? " disabled" : ""}>${T("inv_pedir")}</button><span class="inv-hint">${T("inv_prazo_info")}</span></div>`;
+    if (inv.testeAte && !inv.faixa) h += `<div class="inv-teste-ban">${T(inv.testeAte >= hojeISO() ? "inv_teste_ate" : "inv_teste_fim").replace("{d}", dataLonga(inv.testeAte))}${!inv.clientes.length ? " " + T("inv_teste_lista") : ""}</div>`;
+    if (invMsg) h += `<p class="inv-ok" role="status">${invMsg}</p>`;
+    if (invForm) h += invFormHtml();
+    // Pedidos em andamento
+    const ped = inv.pedidos.filter(p => ["novo", "em_andamento"].includes(p.status));
+    if (ped.length) h += `<div class="pcard inv-card"><h2>${T("inv_pedidos")}</h2><table class="inv-tab ped"><thead><tr><th>${T("inv_c_cli")}</th><th>${T("inv_c_data")}</th><th class="n">${T("inv_c_total")}</th><th>${T("inv_c_st")}</th><th></th></tr></thead><tbody>`
+      + ped.map(p => `<tr><td><span class="cli">${escH(invClienteNome(p))}</span></td><td>${dataLonga(p.criado_em.slice(0, 10))}</td><td class="n">${money2(p.total)}</td>
+        <td><span class="inv-st ${p.status}">${T("inv_ped_st_" + p.status)}</span>${p.prazo ? `<span class="sub">${T("inv_ped_prazo").replace("{d}", dataLonga(p.prazo))}</span>` : ""}</td>
+        <td class="n">${p.status === "novo" ? `<button type="button" class="inv-pdf" data-inv-cancel="${p.id}"${ro ? " disabled" : ""}>${T("inv_cancelar")}</button>` : ""}</td></tr>`).join("") + `</tbody></table></div>`;
+    // Gráfico mensal com a faixa
+    h += `<div class="pcard inv-card tx-card"><h2>${T("inv_graf")}</h2><div class="tx-plan" id="inv-plan" hidden><span class="tx-plan-l">${T("inv_faixa")}</span><b id="inv-plan-name"></b><span class="tx-plan-r" id="inv-plan-range"></span></div>
+      <div class="tx-chart" id="inv-chart"></div><p class="inv-hint" id="inv-media"></p><p class="inv-hint">${T("inv_rec_nota")}</p></div>`;
+    // Lista de invoices
+    const filtros = { abertas: x => ["aberta", "parcial", "vencida"].includes(invStatus(x)), vencidas: x => invStatus(x) === "vencida", pagas: x => invStatus(x) === "paga", todas: () => true };
+    const lista = inv.invoices.filter(filtros[invFiltro]);
+    h += `<div class="pcard inv-card"><h2>${T("inv_lista")}</h2><div class="inv-tabs">${Object.keys(filtros).map(f => `<button type="button" data-inv-f="${f}" class="${f === invFiltro ? "on" : ""}">${T("inv_f_" + f)}</button>`).join("")}</div>`
+      + (lista.length ? `<table class="inv-tab"><thead><tr><th>${T("inv_c_num")}</th><th>${T("inv_c_cli")}</th><th class="hm">${T("inv_c_data")}</th><th>${T("inv_c_venc")}</th><th class="n">${T("inv_c_total")}</th><th class="n">${T("inv_c_saldo")}</th><th>${T("inv_c_st")}</th><th></th></tr></thead><tbody>`
+        + lista.map(x => { const st = invStatus(x), d = invDiasAtraso(x);
+          return `<tr><td class="c-num">${escH(x.numero ? "#" + x.numero : "—")}</td><td class="c-cli"><span class="cli">${escH(x.cliente_nome)}</span>${x.recorrente ? `<span class="sub">${T("inv_rec")}</span>` : ""}</td>
+          <td class="hm">${dataLonga(x.data)}</td><td class="c-venc">${x.vencimento ? dataLonga(x.vencimento) : "—"}${st === "vencida" ? `<span class="sub" style="color:#B3261E">${T(d === 1 ? "inv_venc_ha1" : "inv_venc_ha").replace("{n}", d)}</span>` : st === "paga" && x.paga_em ? `<span class="sub">${T("inv_paga_em").replace("{d}", dataLonga(x.paga_em))}</span>` : ""}</td>
+          <td class="n hm">${money2(x.total)}</td><td class="n c-saldo"><span class="dk">${money2(x.saldo)}</span><span class="mb">${money2(st === "paga" ? x.total : x.saldo)}</span></td><td class="c-st"><span class="inv-st ${st}">${T("inv_st_" + st)}</span></td>
+          <td class="n c-pdf">${x.pdf_path ? `<button type="button" class="inv-pdf" data-inv-pdf="${escH(x.pdf_path)}">${T("inv_pdf")}</button>` : ""}</td></tr>`; }).join("") + `</tbody></table>`
+        : `<p class="inv-vazio">${T("inv_vazio")}</p>`) + `</div>`;
+    h += `</div>`;
+    box.innerHTML = h;
+    invGrafico();
+  }
+  function invGrafico() {
+    const box = $("inv-chart"); if (!box) return;
+    const por = invPorMes(), ks = []; for (let k = lastClosed(), i = 0; i < TX_MONTHS; i++, k = prevKey(k)) ks.unshift(k);
+    const f = inv.faixas.find(x => x.nome === inv.faixa), pl = f ? { nome: f.nome, min: +f.minimo, max: f.maximo == null ? null : +f.maximo } : null;
+    $("inv-plan").hidden = !pl;
+    if (pl) {
+      $("inv-plan-name").innerHTML = escH(pl.nome) + (inv.incluso ? `<span class="inv-incl">${T("inv_incluso")}</span>` : "");
+      $("inv-plan-range").textContent = (pl.min > 0 ? T("inv_faixa_r") : T("inv_faixa_u")).replace("{a}", nFmt(pl.min)).replace("{b}", nFmt(pl.max));
+    }
+    const lado = q => !pl ? 0 : q > (pl.max == null ? Infinity : pl.max) ? 1 : q < pl.min ? -1 : 0;
+    const ult3 = ks.slice(-3).map(k => por[k] || 0), media = Math.round(ult3.reduce((a, b) => a + b, 0) / 3 * 10) / 10;
+    $("inv-media").textContent = T("inv_media").replace("{n}", nFmt(media)) + (pl ? " · " + T(lado(media) > 0 ? "inv_media_up" : lado(media) < 0 ? "inv_media_down" : "inv_media_ok") : "");
+    const W = Math.max(280, Math.round(box.clientWidth || 520)), H = W < 420 ? 210 : 240, L = 6, R = pl ? 62 : 6, Tp = 24, B = 28;
+    const vals = ks.map(k => por[k] || 0), ref = pl ? [pl.min, pl.max || 0] : [];
+    const top = Math.max(10, ...vals, ...ref) * 1.15, yy = v => Tp + (1 - v / top) * (H - Tp - B);
+    const cw = (W - L - R) / ks.length, bw = Math.min(46, cw * 0.58);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escH(T("inv_graf"))}"><line class="base" x1="${L}" x2="${W - R}" y1="${yy(0)}" y2="${yy(0)}"/>`, labels = "";
+    ks.forEach((k, i) => {
+      const [y, m] = k.split("-").map(Number), cx = L + cw * i + cw / 2, q = por[k] || 0;
+      s += `<text class="ax" x="${cx}" y="${H - 8}" text-anchor="middle">${mName(y, m, "short").slice(0, 3)}${m === 1 || i === 0 ? " " + String(y).slice(2) : ""}</text>`;
+      const y0 = yy(0), hh = Math.max(2, y0 - yy(q)), r = Math.min(5, hh / 2, bw / 2), x = cx - bw / 2, cls = lado(q) ? "out" : "in";
+      s += `<g><title>${mTitle(k)}: ${nFmt(q)}</title><path class="tb ${cls}" d="M${x},${y0} V${y0 - hh + r} Q${x},${y0 - hh} ${x + r},${y0 - hh} H${x + bw - r} Q${x + bw},${y0 - hh} ${x + bw},${y0 - hh + r} V${y0} Z"/></g>`;
+      labels += `<text class="tv ${cls}" x="${cx}" y="${y0 - hh - 7}" text-anchor="middle">${nFmt(q)}</text>`;
+    });
+    if (pl) {
+      const lim = (v, key) => `<line class="tx-lim" x1="${L}" x2="${W - R + 4}" y1="${yy(v)}" y2="${yy(v)}"/><text class="tx-lim-t" x="${W - R + 8}" y="${yy(v) + 4}">${T(key).replace("{n}", nFmt(v))}</text>`;
+      if (pl.max != null) s += lim(pl.max, "tx_max");
+      if (pl.min > 0) s += lim(pl.min, "tx_min");
+    }
+    box.innerHTML = s + labels + "</svg>";
+  }
+  let invItens = [{ descricao: "", qtd: 1, valor: "" }];
+  function invFormHtml(erro) {
+    const ops = inv.clientes.map(c => `<option value="${c.id}">${escH(c.nome)}</option>`).join("");
+    const tot = invItens.reduce((t, x) => t + (+x.qtd || 0) * (+x.valor || 0), 0);
+    return `<div class="pcard inv-card" id="inv-form-card"><h2>${T("inv_form_t")}</h2><div class="inv-form">
+      <div><label for="inv-cli">${T("inv_form_cli")}</label><select id="inv-cli"><option value="">${T("inv_form_esc")}</option>${ops}<option value="novo">${T("inv_form_novo")}</option></select></div>
+      <div class="inv-novo" id="inv-novo-box" hidden><div class="inv-g2"><div><label>${T("inv_form_nome")}</label><input id="inv-n-nome" maxlength="120"></div>
+        <div><label>${T("inv_form_email")}</label><input id="inv-n-email" type="email" maxlength="200"></div></div>
+        <div class="inv-g2"><div><label>${T("inv_form_tel")}</label><input id="inv-n-tel" maxlength="40"></div><div><label>${T("inv_form_end")}</label><input id="inv-n-end" maxlength="300"></div></div></div>
+      <div><label>${T("inv_form_itens")}</label><div class="inv-itens" id="inv-itens">${invItens.map((x, i) => `<div class="inv-item">
+        <div>${i === 0 ? `<label>${T("inv_form_desc")}</label>` : ""}<input data-inv-it="${i}" data-k="descricao" value="${escH(x.descricao)}" maxlength="300"></div>
+        <div>${i === 0 ? `<label>${T("inv_form_qtd")}</label>` : ""}<input data-inv-it="${i}" data-k="qtd" type="number" min="0" step="any" value="${escH(x.qtd)}"></div>
+        <div>${i === 0 ? `<label>${T("inv_form_valor")}</label>` : ""}<input data-inv-it="${i}" data-k="valor" type="number" min="0" step="0.01" value="${escH(x.valor)}"></div>
+        <button type="button" data-inv-rm="${i}" aria-label="Remover"${invItens.length === 1 ? " disabled" : ""}>×</button></div>`).join("")}</div>
+        <div class="inv-acoes" style="margin:8px 0 0;justify-content:space-between"><button type="button" class="btn btn-line sm" id="inv-add">${T("inv_form_add")}</button><span class="inv-total">${T("inv_form_total")} <b id="inv-tot">${money2(tot)}</b></span></div></div>
+      <div class="inv-g2"><div><label for="inv-data">${T("inv_form_data")}</label><input id="inv-data" type="date" value="${hojeISO()}"></div>
+        <div><label for="inv-venc">${T("inv_form_venc")}</label><select id="inv-venc">${["recebimento", "15", "30", "60"].map(v => `<option value="${v}"${v === "30" ? " selected" : ""}>${T("inv_v_" + v)}</option>`).join("")}</select></div></div>
+      <div><label for="inv-msg">${T("inv_form_msg")}</label><textarea id="inv-msg" maxlength="1000"></textarea></div>
+      <div><label for="inv-obs">${T("inv_form_obs")}</label><textarea id="inv-obs" maxlength="1000"></textarea></div>
+      ${erro ? `<p class="inv-err" role="alert">${erro}</p>` : ""}
+      <div class="inv-acoes"><button type="button" class="btn btn-gold sm" id="inv-enviar">${T("inv_form_env")}</button><button type="button" class="btn btn-line sm" id="inv-fechar">${T("inv_form_canc")}</button><span class="inv-hint">${T("inv_prazo_info")}</span></div>
+      </div></div>`;
+  }
+  function invTotal() { const t = $("inv-tot"); if (t) t.textContent = money2(invItens.reduce((s, x) => s + (+x.qtd || 0) * (+x.valor || 0), 0)); }
+  function invAvisarAurea(p, cliente) {
+    const chave = (typeof WEB3FORMS_KEY !== "undefined") ? WEB3FORMS_KEY : "";
+    if (!chave) return;
+    const nome = perfil.nome || folder;
+    fetch("https://api.web3forms.com/submit", {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ access_key: chave, from_name: "Aurea portal", subject: `${nome} ✧ Nova invoice pedida`,
+        message: `${nome} pediu uma invoice no portal.\n\nLogin: ${folder}\nCliente final: ${cliente}\nTotal: ${money2(p.total)}\nPrazo para emitir: ${p.prazo}\n\nDetalhes: no Mac, python3 ler_invoices.py <cliente>` })
+    }).catch(() => {});
+  }
+  function invAvisarTeste(ate) {
+    const chave = (typeof WEB3FORMS_KEY !== "undefined") ? WEB3FORMS_KEY : "";
+    if (!chave) return;
+    const nome = perfil.nome || folder;
+    fetch("https://api.web3forms.com/submit", {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ access_key: chave, from_name: "Aurea portal", subject: `${nome} ✧ Ativou o teste de invoices (30 dias)`,
+        message: `${nome} ativou no portal o teste grátis de 30 dias da emissão de invoices.\n\nLogin: ${folder}\nTeste até: ${ate}\n\nPróximo passo: publicar a lista de clientes do QuickBooks (_invoices/<apelido>.json com "clientes") e combinar com o cliente o que acontece depois do teste.` })
+    }).catch(() => {});
+  }
+  $("p-inv").addEventListener("input", e => {
+    const t = e.target;
+    if (t.dataset.invIt != null) { invItens[+t.dataset.invIt][t.dataset.k] = t.value; invTotal(); }
+  });
+  $("p-inv").addEventListener("change", e => {
+    if (e.target.id === "inv-cli") $("inv-novo-box").hidden = e.target.value !== "novo";
+  });
+  $("p-inv").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.invF) { invFiltro = b.dataset.invF; renderInv(); return; }
+    if (b.dataset.invPdf) {
+      const { data: s2 } = await sb.storage.from(BUCKET).createSignedUrl(b.dataset.invPdf, 600);
+      if (s2 && s2.signedUrl) window.open(s2.signedUrl, "_blank", "noopener");
+      return;
+    }
+    if (b.id === "inv-teste-nao") { invConfirma = false; invErro = ""; renderInv(); return; }
+    if (somenteLeitura()) return;
+    if (b.id === "inv-teste") { invConfirma = true; invErro = ""; renderInv(); return; }
+    if (b.id === "inv-teste-ok") {
+      b.disabled = true; b.textContent = T("inv_form_enviando");
+      let r; try { r = await sb.rpc("inv_ativar_teste"); } catch (x) { r = { error: x }; }
+      if (r.error || !r.data) { invErro = T(/ja_usado/.test(String((r.error && r.error.message) || "")) ? "inv_teste_usado" : "inv_e"); renderInv(); return; }
+      inv.ativo = true; inv.testeAte = r.data; inv.testeUsado = true; invConfirma = false;
+      invMsg = T("inv_teste_feito").replace("{d}", dataLonga(r.data));
+      invAvisarTeste(r.data); invSync();
+      await loadInvoices(); inv.testeAte = inv.testeAte || r.data;
+      renderInv(); return;
+    }
+    if (b.id === "inv-novo") { invForm = true; invMsg = ""; invItens = [{ descricao: "", qtd: 1, valor: "" }]; renderInv(); const c = $("inv-form-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (b.id === "inv-fechar") { invForm = false; renderInv(); return; }
+    if (b.id === "inv-add") { invItens.push({ descricao: "", qtd: 1, valor: "" }); invRefazerForm(); return; }
+    if (b.dataset.invRm != null) { invItens.splice(+b.dataset.invRm, 1); invRefazerForm(); return; }
+    if (b.dataset.invCancel) {
+      b.disabled = true;
+      let r; try { r = await sb.rpc("inv_cancelar", { p_id: b.dataset.invCancel }); } catch (x) { r = { error: x }; }
+      if (!r.error) { const p = inv.pedidos.find(x => x.id === b.dataset.invCancel); if (p) p.status = "cancelado"; }
+      renderInv(); return;
+    }
+    if (b.id === "inv-enviar") {
+      const cli = $("inv-cli").value, erro = m => invRefazerForm(m);
+      let novo = null;
+      if (!cli) return erro(T("inv_e_cli"));
+      if (cli === "novo") {
+        novo = { nome: $("inv-n-nome").value.trim(), email: $("inv-n-email").value.trim(), telefone: $("inv-n-tel").value.trim(), endereco: $("inv-n-end").value.trim() };
+        if (novo.nome.length < 2) return erro(T("inv_e_cli"));
+        if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(novo.email)) return erro(T("inv_e_email"));
+      }
+      const itens = invItens.map(x => ({ descricao: String(x.descricao).trim(), qtd: +x.qtd || 0, valor: +x.valor }));
+      if (itens.some(x => x.descricao.length < 2 || !(x.qtd > 0) || !(x.valor >= 0) || x.valor === "" || isNaN(x.valor))) return erro(T("inv_e_itens"));
+      const extra = { data: $("inv-data").value || null, venc: $("inv-venc").value, msg: $("inv-msg").value, obs: $("inv-obs").value };
+      b.disabled = true; b.textContent = T("inv_form_enviando");
+      let r; try { r = await sb.rpc("inv_pedir", { p_cliente_id: cli === "novo" ? null : cli, p_cliente_novo: novo, p_itens: itens, p_data_servico: extra.data, p_vencimento: extra.venc, p_mensagem: extra.msg, p_obs: extra.obs }); } catch (x) { r = { error: x }; }
+      if (r.error || !r.data || !r.data.length) { b.disabled = false; b.textContent = T("inv_form_env"); const m2 = String((r.error && r.error.message) || ""); return erro(T(/cliente_email/.test(m2) ? "inv_e_email" : /cliente/.test(m2) ? "inv_e_cli" : /item/.test(m2) ? "inv_e_itens" : "inv_e")); }
+      const novoPed = { id: r.data[0].id, criado_em: new Date().toISOString(), cliente_id: novo ? null : cli, cliente_novo: novo, status: "novo", prazo: r.data[0].prazo,
+        total: itens.reduce((t, x) => t + Math.round(x.qtd * x.valor * 100) / 100, 0) };
+      inv.pedidos.unshift(novoPed);
+      invAvisarAurea(novoPed, invClienteNome(novoPed));
+      invForm = false; invMsg = T("inv_form_ok").replace("{d}", dataLonga(novoPed.prazo));
+      renderInv();
+    }
+  });
+  // Refaz só o formulário (mantendo o que já foi digitado nos outros campos)
+  function invRefazerForm(erro) {
+    const guarda = ["inv-cli", "inv-n-nome", "inv-n-email", "inv-n-tel", "inv-n-end", "inv-data", "inv-venc", "inv-msg", "inv-obs"].reduce((o, id) => { const el = $(id); if (el) o[id] = el.value; return o; }, {});
+    const card = $("inv-form-card"); if (!card) return;
+    card.outerHTML = invFormHtml(erro);
+    Object.entries(guarda).forEach(([id, v]) => { const el = $(id); if (el) el.value = v; });
+    $("inv-novo-box").hidden = $("inv-cli").value !== "novo";
+  }
 
   async function loadInd() {
     parceiro = null; indicacoes = [];
