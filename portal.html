@@ -113,6 +113,19 @@
 .es-msg.err{color:#B3261E}
 .es-cfg.ro .es-seg button,.es-cfg.ro .es-sw{cursor:default;opacity:.75}
 .cmode{display:flex;gap:6px;flex-wrap:wrap}
+.cgrao{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:10px;margin:2px 0 6px}.cgrao-g{display:flex}
+.cant-b{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#E6DCCB);background:#FFFDF9;border-radius:999px;padding:5px 12px 5px 10px;font:600 13px var(--sans);color:var(--muted);cursor:pointer}
+.cant-b::before{content:"";width:26px;height:14px;border-radius:999px;background:#D8CCB8;box-shadow:inset -12px 0 0 2px #D8CCB8,inset 0 0 0 2px #D8CCB8;background:#fff;transition:.15s}
+.cant-b.on::before{box-shadow:inset 12px 0 0 2px var(--ink,#1b231f),inset 0 0 0 2px var(--ink,#1b231f)}
+.cant-b .lg.net2,.cant-b.so1 .lg.rev,.cant-b.so1 .lg.exp{display:none}.cant-b.so1 .lg.net2{display:inline-block}
+.cant-b.on{color:var(--ink)}.cant-b:hover{color:var(--ink)}
+.chart2 .b.ghost.rev{fill:#C9DDF5}.chart2 .b.ghost.exp{fill:#F9D3C2}.chart2 .b.ghost.netb{fill:#C4EBDC}.chart2 .b.ghost.netb.neg{fill:#F4C9C4}
+.lg.ghost.rev{background:#C9DDF5}.lg.ghost.exp{background:#F9D3C2}.lg.ghost.net2{background:#C4EBDC}
+.tip2 .ant{opacity:.85}.tip2 small.up{color:#7ee0b5}.tip2 small.down{color:#ffb4a6}
+
+.cgrao-b{appearance:none;border:1px solid var(--line,#E6DCCB);background:#FFFDF9;padding:5px 14px;font:600 13px var(--sans);color:var(--muted);cursor:pointer}
+.cgrao-b:first-child{border-radius:999px 0 0 999px}.cgrao-b:last-child{border-radius:0 999px 999px 0;border-left:0}
+.cgrao-b:hover{color:var(--ink)}.cgrao-b.on{background:var(--ink,#1b231f);border-color:var(--ink,#1b231f);color:#F6ECE0}
 .cmode-b{appearance:none;border:1px solid transparent;background:none;padding:6px 12px;border-radius:999px;font:600 15px var(--sans);color:var(--muted);cursor:pointer}
 .cmode-b:hover{color:var(--ink);background:#F6EFE3}
 .cmode-b.on{color:var(--ink);background:#F3E3BF;border-color:#E2CC97;font-weight:700}
@@ -620,6 +633,7 @@
                 <span><i class="lg acc"></i><span id="lg2-acc">Acumulado no ano</span></span>
               </div>
             </div>
+            <div class="cgrao"><button type="button" class="cant-b" id="cant" aria-pressed="true" hidden><i class="lg rev ghost"></i><i class="lg exp ghost"></i><i class="lg net2 ghost"></i><span id="cant-t">Ano anterior</span></button><div class="cgrao-g" role="group" aria-label="Período do gráfico"><button type="button" class="cgrao-b on" data-grao="mes" data-i18n="grao_mes">Mensal</button><button type="button" class="cgrao-b" data-grao="tri" data-i18n="grao_tri">Trimestral</button></div></div>
             <div class="chart2" id="chart"></div>
             <div class="tip2" id="tip" hidden></div>
             <button type="button" class="link-btn" id="tbl-toggle" data-i18n="show_table">Ver tabela</button>
@@ -872,7 +886,7 @@ window.PAGE_DICT = {
     k_rev:"Receita", k_exp:"Despesas", k_net:"Lucro líquido", margin:"Margem",
     t_rev:"Receita total", t_exp:"Despesas totais", t_net:"Lucro líquido",
     vs_prev:"vs. mês anterior", months_in:"{n} meses", ytd_gap:"{m} ainda em fechamento. O acumulado do ano ainda não inclui esses meses.", month_1:"1 mês",
-    chart_t:"Receita, despesas e lucro", chart_net:"Lucro líquido", chart_margin:"Margem", chart_after:"Lucro após retiradas", k_draw:"Retiradas do dono", k_after:"Lucro após retiradas", show_table:"Ver tabela", lg_mes:"Mês", lg_mes_m:"Margem do mês", lg_acc:"Acumulado no ano", lg_acc_a:"Acumulado após retiradas", lg_acc_m:"Margem acumulada no ano", hide_table:"Ocultar tabela", th_month:"Mês",
+    chart_t:"Receita, despesas e lucro", chart_net:"Lucro líquido", chart_margin:"Margem", chart_after:"Lucro após retiradas", k_draw:"Retiradas do dono", k_after:"Lucro após retiradas", show_table:"Ver tabela", ant_t:"Comparar com {a}", grao_mes:"Mensal", grao_tri:"Trimestral", lg_tri:"Trimestre", lg_tri_m:"Margem do trimestre", tri_lab:"{n}º tri", tri_t:"{n}º trimestre de {a}", tri_parcial:"{n} de 3 meses", th_tri:"Trimestre", lg_mes:"Mês", lg_mes_m:"Margem do mês", lg_acc:"Acumulado no ano", lg_acc_a:"Acumulado após retiradas", lg_acc_m:"Margem acumulada no ano", hide_table:"Ocultar tabela", th_month:"Mês",
     note_t:"Nota da Aurea", files_t:"Relatórios de {p}", files_latest:"Relatórios mais recentes", see_all:"Ver todos",
     m_nofiles:"Os relatórios deste período ainda não foram publicados.",
     others:"Outros documentos", empty:"Ainda não há relatórios na sua pasta. Assim que o relatório do mês estiver pronto, ele aparece aqui.",
@@ -928,7 +942,7 @@ window.PAGE_DICT = {
     k_rev:"Revenue", k_exp:"Expenses", k_net:"Net income", margin:"Margin",
     t_rev:"Total revenue", t_exp:"Total expenses", t_net:"Net income",
     vs_prev:"vs. previous month", months_in:"{n} months", ytd_gap:"{m} still being closed. Year to date doesn\'t include those months yet.", month_1:"1 month",
-    chart_t:"Revenue, expenses and profit", chart_net:"Net income", chart_margin:"Margin", chart_after:"Profit after owner draws", k_draw:"Owner draws", k_after:"Profit after draws", show_table:"Show table", lg_mes:"Month", lg_mes_m:"Monthly margin", lg_acc:"Year to date", lg_acc_a:"Year to date after draws", lg_acc_m:"Year-to-date margin", hide_table:"Hide table", th_month:"Month",
+    chart_t:"Revenue, expenses and profit", chart_net:"Net income", chart_margin:"Margin", chart_after:"Profit after owner draws", k_draw:"Owner draws", k_after:"Profit after draws", show_table:"Show table", ant_t:"Compare with {a}", grao_mes:"Monthly", grao_tri:"Quarterly", lg_tri:"Quarter", lg_tri_m:"Quarter margin", tri_lab:"Q{n}", tri_t:"Q{n} {a}", tri_parcial:"{n} of 3 months", th_tri:"Quarter", lg_mes:"Month", lg_mes_m:"Monthly margin", lg_acc:"Year to date", lg_acc_a:"Year to date after draws", lg_acc_m:"Year-to-date margin", hide_table:"Hide table", th_month:"Month",
     note_t:"Note from Aurea", files_t:"Reports for {p}", files_latest:"Latest reports", see_all:"See all",
     m_nofiles:"Reports for this period haven't been published yet.",
     others:"Other documents", empty:"There are no reports in your folder yet. As soon as this month's report is ready, it will show up here.",
@@ -962,6 +976,6 @@ window.PAGE_DICT = {
 <script src="main.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="portal.js?v=20261218g"></script>
+<script src="portal.js?v=20261218i"></script>
 </body>
 </html>

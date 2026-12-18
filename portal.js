@@ -322,20 +322,52 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
 
   // ---------- Gráfico: receita e despesas (barras) + lucro (linha), um único eixo em US$ (topo = primeira linha redonda acima do maior valor) ----------
   let chartMode = "all", lastMk = [];   // "all" = receita, despesas e lucro; "net" = só o lucro líquido
+  // mensal ou trimestral (lembra a escolha neste aparelho)
+  let chartGrao = "mes"; try { if (localStorage.getItem("aurea_grao") === "tri") chartGrao = "tri"; } catch (e) {}
+  document.querySelectorAll(".cgrao-b").forEach(b => b.addEventListener("click", () => {
+    if (chartGrao === b.dataset.grao) return; chartGrao = b.dataset.grao;
+    try { localStorage.setItem("aurea_grao", chartGrao); } catch (e) {}
+    renderChart(lastMk); renderTable(lastMk);
+  }));
+  // sombra do ano anterior (mesma cor, tom bem mais claro), liga e desliga; lembra a escolha neste aparelho
+  let chartAnt = true; try { if (localStorage.getItem("aurea_ant") === "0") chartAnt = false; } catch (e) {}
+  $("cant").addEventListener("click", () => { chartAnt = !chartAnt; try { localStorage.setItem("aurea_ant", chartAnt ? "1" : "0"); } catch (e) {} renderChart(lastMk); });
+  // pontos do gráfico: 12 meses ou 4 trimestres (somas de receita, despesas, lucro e retiradas)
+  function chartPontos(y) {
+    const mes = m => `${y}-${String(m).padStart(2, "0")}`;
+    if (chartGrao !== "tri") return Array.from({ length: 12 }, (_, i) => { const k = mes(i + 1), d = data[k];
+      return { k, ks: [k], m: i + 1, lab: mName(y, i + 1, "short"), n: d && d.num, draw: d && d.draw != null ? d.draw : null }; });
+    return [1, 2, 3, 4].map(q => {
+      const ks = [1, 2, 3].map(j => mes((q - 1) * 3 + j)), com = ks.filter(k => data[k] && data[k].num);
+      const soma = c => { const v = com.map(k => data[k].num[c]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+      const dr = com.map(k => data[k].draw).filter(x => x != null);
+      return { k: `${y}-T${q}`, ks, q, meses: com.length, lab: T("tri_lab").replace("{n}", q),
+        n: com.length ? { receita: soma("receita"), despesas: soma("despesas"), lucro: soma("lucro") } : null,
+        draw: com.length && dr.length === com.length ? dr.reduce((a, b) => a + b, 0) : null };
+    });
+  }
   document.querySelectorAll(".cmode-b").forEach(b => b.addEventListener("click", () => {
     if (chartMode === b.dataset.cmode) return; chartMode = b.dataset.cmode; renderChart(lastMk);
   }));
+  // linhas do ano anterior no balão: valor de lá e a variação
+  function impAntTip(p, soLucro, emPct, valor, fmtV, ya) {
+    const varia = (a, b, inv) => a != null && b != null && b !== 0 ? ` <small class="${(a >= b) !== !!inv ? "up" : "down"}">${a >= b ? "▲" : "▼"} ${Math.abs((a - b) / Math.abs(b) * 100).toFixed(0)}%</small>` : "";
+    const lin = (rot, v, va, cls) => `<span class="ant"><i class="lg ${cls} ghost"></i>${rot} ${ya}<em>${v}${va}</em></span>`;
+    if (soLucro) { const a = valor(p), b = valor(p.ant); return b == null ? "" : lin(T(emPct ? "margin" : "k_net"), emPct ? fmtV(b) : money(b), emPct ? "" : varia(a, b), "net2"); }
+    return lin(T("k_rev"), money(p.ant.n.receita), varia(p.n.receita, p.ant.n.receita), "rev") + lin(T("k_exp"), money(p.ant.n.despesas), varia(p.n.despesas, p.ant.n.despesas, true), "exp");   // despesa que cai é bom: verde
+  }
   function renderChart(mk) {
     lastMk = mk;
     // Modos de uma série só: lucro, margem (%) e lucro após as retiradas do dono
     const temDraw = mk.some(k => data[k].draw != null);
+    document.querySelectorAll(".cgrao-b").forEach(b => { const on = b.dataset.grao === chartGrao; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
     if (chartMode === "after" && !temDraw) chartMode = "all";
     const box = $("chart"), y = +selYear, soLucro = chartMode !== "all", emPct = chartMode === "margin";
     const serie = n => n.receita == null && chartMode !== "net" ? null
       : chartMode === "net" ? n.lucro
       : chartMode === "margin" ? (n.receita && n.lucro != null ? n.lucro / n.receita * 100 : null)
       : null;
-    const valor = p => chartMode === "after" ? (p.n.lucro != null && data[p.k].draw != null ? p.n.lucro - data[p.k].draw : null) : serie(p.n);
+    const valor = p => chartMode === "after" ? (p.n.lucro != null && p.draw != null ? p.n.lucro - p.draw : null) : serie(p.n);
     const fmtV = v => emPct ? v.toFixed(1).replace(".", numDec()) + "%" : short(v);
     $("chart-title").textContent = `${T("chart_t")} · ${selYear}`;
     $("chart-title-net").textContent = `${T("chart_net")} · ${selYear}`;
@@ -345,9 +377,14 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     document.querySelectorAll(".cmode-b").forEach(b => { const on = b.dataset.cmode === chartMode; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
     $("chart-legend").hidden = soLucro;
     $("chart-legend2").hidden = !soLucro;
-    $("lg2-bar").textContent = T(emPct ? "lg_mes_m" : "lg_mes");
+    $("lg2-bar").textContent = T(chartGrao === "tri" ? (emPct ? "lg_tri_m" : "lg_tri") : (emPct ? "lg_mes_m" : "lg_mes"));
     $("lg2-acc").textContent = T(emPct ? "lg_acc_m" : chartMode === "after" ? "lg_acc_a" : "lg_acc");
-    const pts = []; for (let m = 1; m <= 12; m++) { const k = `${selYear}-${String(m).padStart(2, "0")}`; pts.push({ k, m, n: data[k] && data[k].num }); }
+    const pts = chartPontos(y), tri = chartGrao === "tri", porK = {}; pts.forEach((p, i) => { p.i = i; porK[p.k] = p; });
+    const ant = chartPontos(y - 1), temAnt = ant.some(p => p.n), comparar = temAnt && chartAnt;
+    pts.forEach((p, i) => { p.ant = ant[i] && ant[i].n ? ant[i] : null; });
+    $("cant").hidden = !temAnt; $("cant").setAttribute("aria-pressed", comparar); $("cant").classList.toggle("on", comparar);
+    $("cant-t").textContent = T("ant_t").replace("{a}", y - 1);
+    $("cant").classList.toggle("so1", soLucro);
     // Linha do acumulado no ano (lucro e lucro após retiradas) ou da margem acumulada (lucro somado ÷ receita somada)
     const acc = {}; let sV = 0, sL = 0, sR = 0, nAcc = 0;
     if (soLucro) pts.forEach(p => {
@@ -356,6 +393,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       else { const v = valor(p); if (v != null) { sV += v; acc[p.k] = sV; nAcc++; } }
     });
     const vals = pts.filter(p => p.n).flatMap(p => soLucro ? [valor(p), acc[p.k]] : [p.n.receita, p.n.despesas, p.n.lucro]).filter(v => v != null);
+    if (comparar) pts.forEach(p => { if (p.ant) (soLucro ? [valor(p.ant)] : [p.ant.n.receita, p.ant.n.despesas]).forEach(v => { if (v != null) vals.push(v); }); });
     const W = Math.max(320, Math.round(box.clientWidth || 800)), H = W < 560 ? 220 : 280, L = 50, R = 6, Tp = 14, B = 28;
     const nice = v => { if (!v) return 0; const p = Math.pow(10, Math.floor(Math.log10(Math.abs(v)))), n = Math.abs(v) / p; const s = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => n <= x + 1e-9); return Math.sign(v) * s * p; };
     const vmax = Math.max(0, ...vals), vmin = Math.min(0, ...vals);
@@ -366,22 +404,28 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       .sort((a, b) => (a.tp - a.bt) - (b.tp - b.bt))[0];
     const step = opc.st, top = opc.tp, bot = opc.bt;
     const yy = v => Tp + (top - v) / (top - bot) * (H - Tp - B);
-    const cw = (W - L - R) / 12, bw = soLucro ? Math.max(8, Math.min(30, cw - 18)) : Math.max(4, Math.min(16, (cw - 14) / 2));
+    const cw = (W - L - R) / pts.length, bw = soLucro ? Math.max(8, Math.min(tri ? 64 : 30, cw - 18)) : Math.max(4, Math.min(tri ? 34 : 16, (cw - 14) / 2));
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("chart_t")} ${selYear}">`;
     const ticks = []; for (let t = bot; t <= top + 1e-9; t += step) ticks.push(Math.round(t * 100) / 100);
     ticks.forEach(t => { s += `<line x1="${L}" x2="${W - R}" y1="${yy(t)}" y2="${yy(t)}" class="${Math.abs(t) < 1e-9 ? "base" : "grid"}"/><text x="${L - 8}" y="${yy(t) + 4}" text-anchor="end" class="ax">${emPct ? Math.round(t) + "%" : short(t)}</text>`; });
-    const bar = (x, v, cls) => {
+    const bar = (x, v, cls, larg) => {
       if (v == null) return "";
-      const y0 = yy(0), y1 = yy(v), h = Math.max(1.5, Math.abs(y1 - y0)), r = Math.min(4, h / 2, bw / 2);
+      const w = larg || bw;
+      const y0 = yy(0), y1 = yy(v), h = Math.max(1.5, Math.abs(y1 - y0)), r = Math.min(4, h / 2, w / 2);
       return v >= 0
-        ? `<path class="b ${cls}" d="M${x},${y0} V${y0 - h + r} Q${x},${y0 - h} ${x + r},${y0 - h} H${x + bw - r} Q${x + bw},${y0 - h} ${x + bw},${y0 - h + r} V${y0} Z"/>`
-        : `<path class="b ${cls}" d="M${x},${y0} V${y0 + h - r} Q${x},${y0 + h} ${x + r},${y0 + h} H${x + bw - r} Q${x + bw},${y0 + h} ${x + bw},${y0 + h - r} V${y0} Z"/>`;
+        ? `<path class="b ${cls}" d="M${x},${y0} V${y0 - h + r} Q${x},${y0 - h} ${x + r},${y0 - h} H${x + w - r} Q${x + w},${y0 - h} ${x + w},${y0 - h + r} V${y0} Z"/>`
+        : `<path class="b ${cls}" d="M${x},${y0} V${y0 + h - r} Q${x},${y0 + h} ${x + r},${y0 + h} H${x + w - r} Q${x + w},${y0 + h} ${x + w},${y0 + h - r} V${y0} Z"/>`;
     };
     const line = [];
     pts.forEach((p, i) => {
       const cx = L + cw * i + cw / 2;
-      if (selPeriod === p.k) s += `<rect x="${L + cw * i}" y="${Tp}" width="${cw}" height="${H - Tp - B}" class="selband"/>`;
-      s += `<text x="${cx}" y="${H - 8}" text-anchor="middle" class="ax${selPeriod === p.k ? " on" : ""}">${cw < 38 ? mName(y, p.m, "short").charAt(0) : mName(y, p.m, "short").slice(0, 3)}</text>`;
+      if (p.ks.includes(selPeriod)) s += `<rect x="${L + cw * i}" y="${Tp}" width="${cw}" height="${H - Tp - B}" class="selband"/>`;
+      if (comparar && p.ant) {   // sombra do ano anterior, atrás das barras do ano, um pouco mais larga
+        const gw = tri ? 10 : 6;
+        if (soLucro) { const va = valor(p.ant); if (va != null) s += bar(cx - (bw + gw) / 2, va, "ghost netb" + (va < 0 ? " neg" : ""), bw + gw); }
+        else { s += bar(cx - bw - 1 - gw / 2, p.ant.n.receita, "ghost rev", bw + gw) + bar(cx + 1 - gw / 2, p.ant.n.despesas, "ghost exp", bw + gw); }
+      }
+      s += `<text x="${cx}" y="${H - 8}" text-anchor="middle" class="ax${p.ks.includes(selPeriod) ? " on" : ""}">${tri ? p.lab : cw < 38 ? p.lab.charAt(0) : p.lab.slice(0, 3)}</text>`;
       if (!p.n) return;
       if (soLucro) {   // uma série só: uma barra por mês, verde (ou vermelha quando negativa), com o valor em cima
         const v = valor(p); if (v == null) return;
@@ -393,7 +437,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       if (p.n.lucro != null) line.push([cx, yy(p.n.lucro)]);
     });
     if (soLucro && nAcc > 1) {   // com um mês só, o acumulado é igual à barra
-      const al = pts.filter(p => acc[p.k] != null).map(p => [L + cw * (p.m - 1) + cw / 2, yy(acc[p.k]), acc[p.k]]);
+      const al = pts.filter(p => acc[p.k] != null).map(p => [L + cw * p.i + cw / 2, yy(acc[p.k]), acc[p.k]]);
       s += `<polyline class="acc-line" points="${al.map(a => a[0] + "," + a[1]).join(" ")}"/>`;
       al.forEach(([x, yv]) => { s += `<circle class="acc-dot" cx="${x}" cy="${yv}" r="4"/>`; });
       const [lx, ly, lv] = al[al.length - 1];
@@ -408,10 +452,12 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
 
     const tip = $("tip"), cross = box.querySelector("#cross"), card = box.closest(".pcard");
     const showTip = el => {
-      const n = data[el.dataset.k].num;
-      tip.innerHTML = `<b>${mTitle(el.dataset.k)}</b><span><i class="lg rev"></i>${T("k_rev")}<em>${money(n.receita)}</em></span><span><i class="lg exp"></i>${T("k_exp")}<em>${money(n.despesas)}</em></span><span><i class="lg net"></i>${T("k_net")}<em>${money(n.lucro)}</em></span>`
+      const p = porK[el.dataset.k], n = p.n;
+      const titulo = tri ? T("tri_t").replace("{n}", p.q).replace("{a}", y) + (p.meses < 3 ? ` <small>· ${T("tri_parcial").replace("{n}", p.meses)}</small>` : "") : mTitle(el.dataset.k);
+      tip.innerHTML = `<b>${titulo}</b><span><i class="lg rev"></i>${T("k_rev")}<em>${money(n.receita)}</em></span><span><i class="lg exp"></i>${T("k_exp")}<em>${money(n.despesas)}</em></span><span><i class="lg net"></i>${T("k_net")}<em>${money(n.lucro)}</em></span>`
         + (n.receita && n.lucro != null ? `<span>${T("margin")}<em>${(n.lucro / n.receita * 100).toFixed(1).replace(".", numDec())}%</em></span>` : "")
-        + (data[el.dataset.k].draw != null && n.lucro != null ? `<span>${T("k_draw")}<em>${money(-data[el.dataset.k].draw)}</em></span><span>${T("k_after")}<em>${money(n.lucro - data[el.dataset.k].draw)}</em></span>` : "")
+        + (p.draw != null && n.lucro != null ? `<span>${T("k_draw")}<em>${money(-p.draw)}</em></span><span>${T("k_after")}<em>${money(n.lucro - p.draw)}</em></span>` : "")
+        + (comparar && p.ant ? impAntTip(p, soLucro, emPct, valor, fmtV, y - 1) : "")
         + (soLucro && acc[el.dataset.k] != null ? `<span><i class="lg acc"></i>${T(emPct ? "lg_acc_m" : chartMode === "after" ? "lg_acc_a" : "lg_acc")}<em>${emPct ? fmtV(acc[el.dataset.k]) : money(acc[el.dataset.k])}</em></span>` : "");
       tip.hidden = false;
       const br = el.getBoundingClientRect(), cr = card.getBoundingClientRect();
@@ -422,7 +468,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const hide = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); };
     box.querySelectorAll(".hit").forEach(h => {
       h.addEventListener("mouseenter", () => showTip(h)); h.addEventListener("focus", () => showTip(h)); h.addEventListener("blur", hide);
-      const pick = () => swap(() => { selPeriod = h.dataset.k; renderDash(); });
+      // no mensal, clicar escolhe o mês; no trimestral, escolhe o último mês com dados do trimestre
+      const pick = () => swap(() => { const p = porK[h.dataset.k]; selPeriod = tri ? p.ks.filter(k => data[k] && data[k].num).pop() : h.dataset.k; renderDash(); });
       h.addEventListener("click", pick); h.addEventListener("keydown", e => { if (e.key === "Enter") pick(); });
     });
     box.addEventListener("mouseleave", hide);
@@ -433,8 +480,10 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     $("tbl-toggle").textContent = T(showTable ? "hide_table" : "show_table");
     $("tbl").hidden = !showTable;
     if (!showTable) return;
-    const rows = mk.map(k => { const n = data[k].num; return `<tr${k === selPeriod ? ' class="on"' : ""}><td>${mName(+k.slice(0, 4), +k.slice(5))}</td><td>${money(n.receita)}</td><td>${money(n.despesas)}</td><td class="${n.lucro < 0 ? "neg" : ""}">${money(n.lucro)}</td></tr>`; }).join("");
-    $("tbl").innerHTML = `<table><thead><tr><th>${T("th_month")}</th><th>${T("k_rev")}</th><th>${T("k_exp")}</th><th>${T("k_net")}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const linhas = chartGrao === "tri" ? chartPontos(+selYear).filter(p => p.n).map(p => ({ k: p.k, on: p.ks.includes(selPeriod), nome: T("tri_t").replace("{n}", p.q).replace("{a}", selYear) + (p.meses < 3 ? ` (${T("tri_parcial").replace("{n}", p.meses)})` : ""), n: p.n }))
+      : mk.map(k => ({ k, on: k === selPeriod, nome: mName(+k.slice(0, 4), +k.slice(5)), n: data[k].num }));
+    const rows = linhas.map(({ on, nome, n }) => { return `<tr${on ? ' class="on"' : ""}><td>${nome}</td><td>${money(n.receita)}</td><td>${money(n.despesas)}</td><td class="${n.lucro < 0 ? "neg" : ""}">${money(n.lucro)}</td></tr>`; }).join("");
+    $("tbl").innerHTML = `<table><thead><tr><th>${T(chartGrao === "tri" ? "th_tri" : "th_month")}</th><th>${T("k_rev")}</th><th>${T("k_exp")}</th><th>${T("k_net")}</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   $("tbl-toggle").addEventListener("click", () => { showTable = !showTable; renderTable(Object.keys(data).filter(k => k.startsWith(selYear) && data[k].num).sort()); });
 
