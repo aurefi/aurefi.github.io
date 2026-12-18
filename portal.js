@@ -851,7 +851,13 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   const IMP_PASSOS = ["docs", "preparo", "revisao", "assinatura", "transmitida", "aceita"];
   // cliente novo (prospect): Documentos → Orçamento → Carta e sinal → Preparação ...
   const IMP_PASSOS_ORC = ["docs", "orcamento", "carta", "preparo", "revisao", "assinatura", "transmitida", "aceita"];
-  const impPassos = d => d.com_orcamento || ["orcamento", "carta"].includes(d.status) ? IMP_PASSOS_ORC : IMP_PASSOS;
+  // "docs_depois": documentos iniciais para o orçamento e, depois da carta e do sinal, os documentos completos
+  const IMP_PASSOS_ORC2 = ["inicial", "orcamento", "carta", "docs", "preparo", "revisao", "assinatura", "transmitida", "aceita"];
+  // cliente novo: Documentos pré-assinatura → Orçamento → Carta e sinal → Documentos de <ano> → Preparação ...
+  const impNovo = d => !!(d.com_orcamento || d.docs_depois || ["inicial", "orcamento", "carta"].includes(d.status));
+  const impPassos = d => impNovo(d) ? IMP_PASSOS_ORC2 : IMP_PASSOS;
+  const impEtapa = (d, p) => p === "docs" && impNovo(d) ? T("imp_s_docs2").replace("{a}", d.ano) : T("imp_s_" + p);
+  const IMP_ANTES = ["inicial", "docs", "orcamento", "carta"];   // ainda não começou a preparação
   let impAprovando = null;
   const IMP_Q = [
     ["endereco", "Você mudou de endereço ou de estado em {a}?", "Did you move (new address or new state) in {a}?"],
@@ -898,7 +904,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   function impPendentes() {
     let n = 0;
     imp.decls.filter(d => d.ano === imp.ano).forEach(d => {
-      if (d.status === "docs") n += (imp.docs[d.id] || []).filter(x => x.status === "falta").length;
+      if (["docs", "inicial"].includes(d.status)) n += (imp.docs[d.id] || []).filter(x => x.status === "falta").length;
       if (d.status === "assinatura") n++;
       if (d.status === "orcamento" && d.orcamento_valor != null && !d.orcamento_aprovado_em) n++;
       if (d.status === "carta") { if (d.carta_link && !d.carta_assinada_em) n++; if (d.sinal_link && !d.sinal_pago_em) n++; }
@@ -917,7 +923,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     return proprias.length ? proprias : IMP_Q.map(q => [q[0], q[1], q[2], "sim_nao"]);
   }
   const impQUsa = () => imp.decls.some(d => d.ano === imp.ano && d.questionario !== false);
-  const impQAberto = () => impQUsa() && imp.decls.some(d => d.ano === imp.ano && ["docs", "preparo"].includes(d.status));
+  const impQAberto = () => impQUsa() && imp.decls.some(d => d.ano === imp.ano && ["inicial", "docs", "orcamento", "carta", "preparo"].includes(d.status));
   function impSync() {
     document.body.classList.toggle("so-imposto", impSo());
     $("nav-imp").hidden = !impTem();
@@ -948,8 +954,11 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   }
   // Prazo do preço early bird (até a carta assinada e o sinal pago)
   function impEarly(d) {
-    if (!d.early_bird_ate || !["docs", "orcamento", "carta"].includes(d.status)) return "";
+    if (!d.early_bird_ate) return "";
+    const depoisCarta = impNovo(d) && d.status === "docs";   // documentos completos depois da carta
+    if (!["inicial", "docs", "orcamento", "carta"].includes(d.status)) return "";
     if (d.carta_assinada_em && d.sinal_pago_em) return `<div class="imp-early ok">✓ ${T("imp_eb_ok")}</div>`;
+    if (depoisCarta) return "";
     const [y, m, dd] = d.early_bird_ate.split("-").map(Number), fim = new Date(y, m - 1, dd), hoje0 = new Date(); hoje0.setHours(0, 0, 0, 0);
     const dias = Math.round((fim - hoje0) / 864e5);
     if (dias < 0) return `<div class="imp-early fim">${T("imp_eb_fim").replace("{d}", dataLonga(d.early_bird_ate))}</div>`;
@@ -979,17 +988,17 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       const f = feitoEm(p), pz = prazoDe(p), feito = i < idx;
       const sub = feito ? (f ? `<small class="imp-dt ok">${diaMes(f)}</small>` : "")
         : pz ? `<small class="imp-dt${pz < hoje ? " late" : ""}">${T("imp_ate").replace("{d}", diaMes(pz))}</small>` : "";
-      return `<li class="${feito ? "feito" : i === idx ? "atual" : ""}"><span>${T("imp_s_" + p)}</span>${sub}</li>`;
+      return `<li class="${feito ? "feito" : i === idx ? "atual" : ""}"><span>${impEtapa(d, p)}</span>${sub}</li>`;
     }).join("");
-    const acao = ["docs", "assinatura", "orcamento", "carta"].includes(d.status);
+    const acao = ["inicial", "docs", "assinatura", "orcamento", "carta"].includes(d.status);
     const chip = d.status === "concluida" || d.status === "aceita" ? "ok" : acao ? "acao" : "";
-    const botao = d.status === "docs" ? impLinkBtn(d, "imp_b_docs") : d.status === "assinatura" ? impLinkBtn(d, "imp_b_assinar")
+    const botao = ["docs", "inicial"].includes(d.status) ? impLinkBtn(d, "imp_b_docs") : d.status === "assinatura" ? impLinkBtn(d, "imp_b_assinar")
       : ["aceita", "concluida", "transmitida"].includes(d.status) ? impLinkBtn(d, "imp_b_baixar", "btn btn-line sm")
       : d.status === "orcamento" ? impOrcBtn(d, ro) : d.status === "carta" ? impCartaBtns(d) : "";
     let h = `<div class="pcard imp-card"><div class="imp-head"><h2>${escH(d.titulo)}</h2>${d.formulario ? `<small>Form ${escH(d.formulario)}</small>` : ""}
-      <span class="imp-chip ${chip}">${T("imp_s_" + d.status)}</span></div>
+      <span class="imp-chip ${chip}">${impEtapa(d, d.status)}</span></div>
       <ol class="imp-linha" style="--np:${PASSOS.length}">${passos}</ol>
-      <div class="imp-agora${acao ? " acao" : ""}"><p>${T("imp_a_" + d.status)}</p>${botao}</div>${impEarly(d)}`;
+      <div class="imp-agora${acao ? " acao" : ""}"><p>${T("imp_a_" + d.status + (impNovo(d) && d.status === "carta" ? "2" : "") + (impNovo(d) && d.status === "docs" ? "2" : "")).replace("{a}", d.ano)}</p>${botao}</div>${impEarly(d)}`;
     // Checklist
     const docs = imp.docs[d.id] || [];
     if (docs.length) {
@@ -997,7 +1006,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       h += `<div class="imp-sec"><h3>${T("imp_docs_t")} <small>${T("imp_docs_n").replace("{a}", prontos).replace("{b}", docs.length)}</small></h3>
         <div class="imp-bar"><i style="width:${Math.round(prontos / docs.length * 100)}%"></i></div><ul class="imp-docs">`
         + docs.map(x => {
-          const pode = !ro && d.status === "docs" && x.status !== "recebido";
+          const pode = !ro && IMP_ANTES.includes(d.status) && x.status !== "recebido";
           const acts = x.status === "falta"
             ? `<button type="button" data-imp-doc="${x.id}" data-st="enviado"${pode ? "" : " disabled"}>${T("imp_d_enviei")}</button><button type="button" data-imp-doc="${x.id}" data-st="nao_tem"${pode ? "" : " disabled"}>${T("imp_d_naotenho")}</button>`
             : x.status === "recebido" ? "" : `<button type="button" data-imp-doc="${x.id}" data-st="falta"${pode ? "" : " disabled"}>${T("imp_d_desfazer")}</button>`;
