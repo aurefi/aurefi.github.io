@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>Calculadora de estimated tax (imposto trimestral) · Aurea Financial</title>
+<meta name="description" content="Calcule quanto separar por trimestre para o estimated tax nos EUA, com as datas de vencimento. Grátis, em português e inglês, sem cadastro.">
+<meta property="og:title" content="Calculadora de estimated tax · Aurea Financial">
+<meta property="og:description" content="Quanto separar por trimestre para o IRS, com as datas de vencimento. Grátis e sem cadastro.">
+<meta property="og:image" content="https://aureafi.com/img/svc2.jpg">
+<meta property="og:url" content="https://aureafi.com/ferramentas/estimated-tax/">
+<link rel="canonical" href="https://aureafi.com/ferramentas/estimated-tax/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .fr-hero{padding:48px 0 24px}
+  .fr-hero .eyebrow{color:var(--brown);margin-bottom:12px}
+  .fr-hero h1{font-weight:800;font-size:clamp(2rem,4.2vw,3.3rem);line-height:1.06;letter-spacing:-.03em;max-width:860px}
+  .fr-hero .lead{margin-top:16px;font-size:clamp(1.05rem,1.5vw,1.2rem);color:var(--muted);max-width:700px}
+  .fr-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:32px;align-items:start;padding:24px 0 72px}
+  .fr-card{background:var(--cream-2);border-top:3px solid var(--gold);padding:28px 26px}
+  .fr-card h2{font-size:20px;font-weight:700;margin-bottom:18px}
+  .fr-campo{margin-bottom:18px}
+  .fr-campo label,.fr-campo .rot{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+  .fr-campo small{display:block;color:var(--muted);font-size:13px;margin-top:5px;line-height:1.45}
+  .fr-campo input,.fr-campo select{width:100%;font:500 17px var(--sans);padding:12px 14px;border:1px solid var(--soft);background:#fff;color:var(--ink);border-radius:0}
+  .fr-campo input:focus,.fr-campo select:focus{outline:2px solid var(--gold);outline-offset:1px}
+  .fr-dinheiro{position:relative}
+  .fr-dinheiro span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+  .fr-dinheiro input{padding-left:30px;margin:0 !important}
+  .fr-campo input,.fr-campo select{margin:0 !important}
+  .fr-anos{display:flex;gap:8px}
+  .fr-anos button{flex:1;font:600 15px var(--sans);padding:11px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+  .fr-anos button.on{background:var(--ink);color:var(--cream)}
+  .fr-res{background:var(--ink);color:var(--cream);padding:30px 28px;position:sticky;top:120px}
+  .fr-res .rot{color:var(--soft);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+  .fr-res .grande{font:800 clamp(2.4rem,5vw,3.4rem)/1.05 var(--sans);color:#E6C987;margin:8px 0 4px;letter-spacing:-.02em}
+  .fr-res .sub{color:var(--soft);font-size:15px}
+  .fr-res .vazio{color:var(--soft);font-size:16px;padding:20px 0}
+  .fr-datas{list-style:none;margin:22px 0 0;border-top:1px solid rgba(230,201,135,.25)}
+  .fr-datas li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid rgba(230,201,135,.15);font-size:16px}
+  .fr-datas li.pago{color:#8E958F;text-decoration:line-through}
+  .fr-datas b{color:#E6C987;font-weight:700;white-space:nowrap}
+  .fr-dica{margin-top:20px;background:rgba(230,201,135,.1);border-left:3px solid var(--gold);padding:14px 16px;font-size:15px;line-height:1.55}
+  .fr-dica b{color:#E6C987}
+  .fr-detalhe{margin-top:18px;font-size:14px;color:var(--soft)}
+  .fr-detalhe summary{cursor:pointer;font-weight:600;color:var(--cream)}
+  .fr-detalhe table{width:100%;margin-top:10px;border-collapse:collapse}
+  .fr-detalhe td{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .fr-detalhe td:last-child{text-align:right;white-space:nowrap}
+  .fr-acoes{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+  .fr-acoes .btn{text-align:center}
+  .fr-res .btn-line{color:var(--cream);border-color:var(--cream)}
+  .fr-res .btn-line:hover{background:var(--cream);color:var(--ink)}
+  .fr-aviso-estado{margin-top:14px;font-size:14px;color:#E6C987}
+  .fr-cta{margin-top:26px;padding-top:22px;border-top:1px solid rgba(230,201,135,.25)}
+  .fr-cta h3{font:600 22px/1.25 var(--serif);color:var(--cream);margin-bottom:6px}
+  .fr-cta p{color:var(--soft);font-size:15px}
+  .fr-legal{font-size:13px;color:var(--muted);line-height:1.55;margin-top:14px}
+  .fr-sec{padding:0 0 80px}
+  .fr-sec h2{font-weight:800;font-size:clamp(1.5rem,2.6vw,2.1rem);letter-spacing:-.02em;margin-bottom:14px}
+  .fr-sec p{color:#3E453F;max-width:760px;margin-bottom:12px}
+  .fr-sec ul{max-width:760px;margin:0 0 12px 20px;color:#3E453F}
+  @media (max-width:900px){ .fr-grid{grid-template-columns:1fr} .fr-res{position:static} }
+</style>
+</head>
+<body data-page="ferramentas">
+
+<div id="site-header"></div>
+
+<main>
+  <section class="fr-hero">
+    <div class="wrap">
+      <p class="eyebrow"><a href="ferramentas/" style="text-decoration:none"><span data-show="pt">Ferramentas grátis</span><span data-show="en">Free tools</span></a></p>
+      <h1><span data-show="pt">Quanto separar para o estimated tax?</span><span data-show="en">How much should you set aside for estimated tax?</span></h1>
+      <p class="lead"><span data-show="pt">Para quem trabalha por conta própria ou tem LLC e não tem imposto retido na fonte. Coloque o lucro que você espera ter no ano e veja quanto pagar em cada trimestre e até quando.</span><span data-show="en">For self-employed people and LLC owners with no tax withheld from their pay. Enter the profit you expect this year and see how much to pay each quarter, and by when.</span></p>
+    </div>
+  </section>
+
+  <div class="wrap fr-grid">
+    <form class="fr-card" id="form" onsubmit="return false">
+      <h2><span data-show="pt">Seus dados</span><span data-show="en">Your numbers</span></h2>
+
+      <div class="fr-campo">
+        <span class="rot"><span data-show="pt">Ano do imposto</span><span data-show="en">Tax year</span></span>
+        <div class="fr-anos" id="anos"></div>
+      </div>
+
+      <div class="fr-campo">
+        <label for="lucro"><span data-show="pt">Lucro estimado do ano</span><span data-show="en">Expected profit for the year</span></label>
+        <div class="fr-dinheiro"><span>$</span><input id="lucro" inputmode="numeric" autocomplete="off" placeholder="60,000"></div>
+        <small><span data-show="pt">O que entra menos as despesas da empresa. Se for uma LLC de um dono só, é o lucro da LLC.</span><span data-show="en">What comes in minus business expenses. For a single-member LLC, it's the LLC's profit.</span></small>
+      </div>
+
+      <div class="fr-campo">
+        <label for="estado"><span data-show="pt">Estado onde mora</span><span data-show="en">State you live in</span></label>
+        <select id="estado">
+          <option value="TX">Texas</option>
+          <option value="FL">Florida</option>
+          <option value="outro" data-pt="Outro estado" data-en="Other state">Outro estado</option>
+        </select>
+      </div>
+
+      <div class="fr-campo">
+        <label for="status"><span data-show="pt">Como você declara o imposto</span><span data-show="en">Filing status</span></label>
+        <select id="status">
+          <option value="single" data-pt="Solteiro(a)" data-en="Single">Solteiro(a)</option>
+          <option value="mfj" data-pt="Casado(a), declaração conjunta" data-en="Married filing jointly">Casado(a), declaração conjunta</option>
+          <option value="hoh" data-pt="Chefe de família (head of household)" data-en="Head of household">Chefe de família (head of household)</option>
+          <option value="mfs" data-pt="Casado(a), declaração separada" data-en="Married filing separately">Casado(a), declaração separada</option>
+        </select>
+      </div>
+
+      <div class="fr-campo">
+        <label for="pago"><span data-show="pt">Quanto já pagou de estimated tax neste ano</span><span data-show="en">Estimated tax already paid this year</span></label>
+        <div class="fr-dinheiro"><span>$</span><input id="pago" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+        <small><span data-show="pt">Deixe em branco se ainda não pagou nenhum trimestre.</span><span data-show="en">Leave blank if you haven't paid any quarter yet.</span></small>
+      </div>
+
+      <p class="fr-legal"><span data-show="pt">Estimativa para fins educativos. Não é orientação fiscal. Fale com a Aurea para o seu caso.</span><span data-show="en">Estimate for educational purposes only. Not tax advice. Talk to Aurea about your situation.</span>
+        <br><span id="valoresAno"></span></p>
+    </form>
+
+    <aside class="fr-res" id="res" aria-live="polite"></aside>
+  </div>
+
+  <section class="fr-sec">
+    <div class="wrap">
+      <div data-show="pt">
+        <h2>Como a conta é feita</h2>
+        <p>Quem trabalha por conta própria paga dois impostos federais sobre o lucro:</p>
+        <ul>
+          <li><b>Self-employment tax</b> (15,3%): é o Social Security e o Medicare que, para um empregado, a empresa desconta do salário.</li>
+          <li><b>Imposto de renda federal</b>: calculado pelas faixas do IRS, depois da dedução padrão e da dedução de 20% do QBI (qualified business income).</li>
+        </ul>
+        <p>Texas e Flórida não têm imposto de renda estadual. Em outros estados existe imposto estadual, que esta calculadora não inclui.</p>
+        <p>A conta considera só a renda da empresa, sem outros salários, sem filhos e sem deduções detalhadas. Se você ou o cônjuge também têm salário, se o lucro passa de US$ 200 mil ou se tem dependentes, o valor real pode ser bem diferente.</p>
+        <p><b>Regra para não pagar multa:</b> em geral, não há multa se você pagar durante o ano pelo menos 90% do imposto deste ano ou 100% do imposto total do ano passado (110% se a sua renda passou de US$ 150 mil).</p>
+      </div>
+      <div data-show="en">
+        <h2>How the math works</h2>
+        <p>Self-employed people pay two federal taxes on their profit:</p>
+        <ul>
+          <li><b>Self-employment tax</b> (15.3%): the Social Security and Medicare that an employer would withhold from an employee's paycheck.</li>
+          <li><b>Federal income tax</b>: figured with the IRS brackets, after the standard deduction and the 20% QBI (qualified business income) deduction.</li>
+        </ul>
+        <p>Texas and Florida have no state income tax. Other states do, and this calculator does not include it.</p>
+        <p>It only counts your business income: no other wages, no children and no itemized deductions. If you or your spouse also earn wages, your profit is over $200,000, or you have dependents, your real number can be quite different.</p>
+        <p><b>Rule to avoid a penalty:</b> in general there is no penalty if, during the year, you pay at least 90% of this year's tax or 100% of last year's total tax (110% if your income was over $150,000).</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+
+<script>
+window.PAGE_DICT = {
+  pt: { page_title: "Calculadora de estimated tax (imposto trimestral) · Aurea Financial" },
+  en: { page_title: "Estimated tax calculator (quarterly taxes) · Aurea Financial" }
+};
+</script>
+<script src="main.js"></script>
+<script src="ferramentas/taxas.js"></script>
+<script>
+(function () {
+  const T = window.TAXAS, F = window.TAXAS_FIXAS;
+  const WA = "13259565160";
+  const $ = id => document.getElementById(id);
+  const lang = () => document.documentElement.lang === "en" ? "en" : "pt";
+
+  /* hoje no horário de Chicago, como AAAA-MM-DD */
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  const anoHoje = +hoje.slice(0, 4);
+  const anos = Object.keys(T).map(Number).sort();
+  /* começa no ano atual; em dezembro, já mostra o ano seguinte se existir */
+  let ano = anos.includes(anoHoje) ? anoHoje : anos[anos.length - 1];
+  if (+hoje.slice(5, 7) === 12 && anos.includes(anoHoje + 1)) ano = anoHoje + 1;
+
+  function botoesAno() {
+    $("anos").innerHTML = anos.map(a => `<button type="button" data-a="${a}" class="${a === ano ? "on" : ""}">${a}</button>`).join("");
+    $("anos").querySelectorAll("button").forEach(b => b.onclick = () => { ano = +b.dataset.a; botoesAno(); calcula(true); });
+  }
+
+  const num = s => { const n = parseFloat(String(s || "").replace(/[^0-9.]/g, "")); return isFinite(n) ? n : 0; };
+  const usd = n => "$" + Math.round(n).toLocaleString("en-US");
+  const data = (iso, l) => new Date(iso + "T12:00:00").toLocaleDateString(l === "en" ? "en-US" : "pt-BR", { day: "numeric", month: "long", year: "numeric" });
+
+  /* formata os campos de dinheiro com vírgulas enquanto digita */
+  ["lucro", "pago"].forEach(id => $(id).addEventListener("input", e => {
+    const v = e.target.value.replace(/[^0-9]/g, "");
+    e.target.value = v ? (+v).toLocaleString("en-US") : "";
+    calcula(true);
+  }));
+  ["estado", "status"].forEach(id => $(id).addEventListener("change", () => calcula(true)));
+
+  function impostoFaixas(renda, limites) {
+    let t = 0;
+    for (let i = 0; i < limites.length; i++) {
+      const ini = limites[i], fim = i + 1 < limites.length ? limites[i + 1] : Infinity;
+      if (renda > ini) t += (Math.min(renda, fim) - ini) * F.taxas_faixas[i];
+    }
+    return t;
+  }
+
+  function conta(lucro, st, y) {
+    const t = T[y];
+    const base = Math.max(0, lucro) * F.se_fator;
+    const ss = Math.min(base, t.ss_wage_base) * F.se_ss;
+    const med = base * F.se_medicare;
+    const addMed = Math.max(0, base - F.add_medicare_limite[st]) * F.add_medicare;
+    const se = ss + med;
+    const agi = Math.max(0, lucro - se / 2);
+    const antesQbi = Math.max(0, agi - t.standard_deduction[st]);
+    const qbi = Math.min(F.qbi * agi, F.qbi * antesQbi);
+    const tributavel = Math.max(0, antesQbi - qbi);
+    const ir = impostoFaixas(tributavel, t.brackets[st]);
+    return { se, addMed, ir, qbi, tributavel, ded: t.standard_deduction[st], total: se + addMed + ir };
+  }
+
+  let registrado = false;
+  function calcula(usuario) {
+    const l = lang(), y = ano, t = T[y];
+    const lucro = num($("lucro").value), pago = num($("pago").value);
+    const st = $("status").value, estado = $("estado").value;
+    $("valoresAno").textContent = (l === "en" ? "IRS values for " : "Valores do IRS de ") + y + ".";
+    const res = $("res");
+
+    if (!lucro) {
+      res.innerHTML = `<p class="rot">${l === "en" ? "Your estimate" : "Sua estimativa"}</p>
+        <p class="vazio">${l === "en" ? "Enter your expected profit to see how much to set aside each quarter." : "Coloque o lucro estimado para ver quanto separar em cada trimestre."}</p>`;
+      return;
+    }
+
+    const c = conta(lucro, st, y);
+    const restante = Math.max(0, c.total - pago);
+    const futuras = t.vencimentos.filter(d => d >= hoje);
+    const porParcela = futuras.length ? restante / futuras.length : 0;
+    const pct = c.total / lucro * 100;
+
+    let topo;
+    if (!futuras.length) {
+      topo = `<p class="rot">${l === "en" ? "Total estimated tax for " : "Imposto estimado total de "}${y}</p>
+        <p class="grande">${usd(c.total)}</p>
+        <p class="sub">${l === "en" ? "All four due dates for this year have passed. Anything still owed is paid with the tax return." : "As quatro datas deste ano já passaram. O que faltar é pago na declaração."}</p>`;
+    } else {
+      topo = `<p class="rot">${l === "en" ? "Pay per quarter" : "Pagar por trimestre"}</p>
+        <p class="grande">${usd(porParcela)}</p>
+        <p class="sub">${l === "en"
+          ? `${futuras.length} payment${futuras.length > 1 ? "s" : ""} left · total federal tax for ${y}: ${usd(c.total)}`
+          : `${futuras.length} pagamento${futuras.length > 1 ? "s" : ""} restante${futuras.length > 1 ? "s" : ""} · imposto federal total de ${y}: ${usd(c.total)}`}</p>`;
+    }
+
+    const datas = t.vencimentos.map((d, i) => {
+      const passou = d < hoje;
+      return `<li class="${passou ? "pago" : ""}"><span>${i + 1}º · ${data(d, l)}</span><b>${passou ? "—" : usd(porParcela)}</b></li>`;
+    }).join("");
+
+    const dica = l === "en"
+      ? `<b>Tip:</b> set aside about <b>${Math.ceil(pct)}%</b> of every payment you receive in a separate account. That way the money is there on each due date.`
+      : `<b>Dica:</b> separe cerca de <b>${Math.ceil(pct)}%</b> de cada pagamento que receber numa conta separada. Assim o dinheiro está lá em cada vencimento.`;
+
+    const det = l === "en"
+      ? [["Self-employment tax (15.3%)", c.se], ["Additional Medicare tax", c.addMed], ["Standard deduction", -c.ded], ["QBI deduction (20%)", -c.qbi], ["Taxable income", c.tributavel], ["Federal income tax", c.ir], ["Total federal tax", c.total], ["Already paid", -pago]]
+      : [["Self-employment tax (15,3%)", c.se], ["Additional Medicare tax", c.addMed], ["Dedução padrão", -c.ded], ["Dedução QBI (20%)", -c.qbi], ["Renda tributável", c.tributavel], ["Imposto de renda federal", c.ir], ["Imposto federal total", c.total], ["Já pago", -pago]];
+    const linhas = det.filter(([k, v]) => v !== 0 || k.startsWith("Self")).map(([k, v]) => `<tr><td>${k}</td><td>${v < 0 ? "−" + usd(-v) : usd(v)}</td></tr>`).join("");
+
+    const avisoEstado = estado === "outro"
+      ? `<p class="fr-aviso-estado">${l === "en" ? "Your state may also charge income tax. It is not included here." : "O seu estado pode cobrar imposto de renda estadual. Ele não está incluído aqui."}</p>`
+      : `<p class="fr-aviso-estado">${l === "en" ? (estado === "TX" ? "Texas" : "Florida") + " has no state income tax." : (estado === "TX" ? "O Texas" : "A Flórida") + " não tem imposto de renda estadual."}</p>`;
+    const alto = lucro > (st === "mfj" ? 400000 : 200000)
+      ? `<p class="fr-aviso-estado">${l === "en" ? "At this profit level, extra rules apply to the QBI deduction. Talk to Aurea for an exact number." : "Com esse lucro, a dedução QBI tem regras extras. Fale com a Aurea para um valor exato."}</p>` : "";
+
+    const msgWa = l === "en"
+      ? `Hi! I used the estimated tax calculator on Aurea's website and I'd like help with my quarterly payments.`
+      : `Olá! Usei a calculadora de estimated tax no site da Aurea e quero ajuda com os meus pagamentos trimestrais.`;
+
+    res.innerHTML = `${topo}
+      <ul class="fr-datas">${datas}</ul>
+      <div class="fr-dica">${dica}</div>
+      ${avisoEstado}${alto}
+      <details class="fr-detalhe"><summary>${l === "en" ? "See the math" : "Ver a conta"}</summary><table>${linhas}</table></details>
+      <div class="fr-acoes">
+        ${futuras.length ? `<button type="button" class="btn btn-line" id="ics">${l === "en" ? "Add the due dates to my calendar" : "Adicionar as datas à minha agenda"}</button>` : ""}
+      </div>
+      <div class="fr-cta">
+        <h3>${l === "en" ? "Want Aurea to handle this for you?" : "Quer que a Aurea cuide disso por você?"}</h3>
+        <p>${l === "en" ? "Aurea figures the exact amount and reminds you before each due date." : "A Aurea calcula o valor exato e te avisa antes de cada data."}</p>
+        <div class="fr-acoes">
+          <a class="btn btn-cream" id="waBtn" href="https://wa.me/${WA}?text=${encodeURIComponent(msgWa)}" target="_blank" rel="noopener">${l === "en" ? "Talk on WhatsApp" : "Falar no WhatsApp"}</a>
+          <a class="btn btn-line" id="taxBtn" href="taxform">${l === "en" ? "Get a tax prep quote" : "Pedir orçamento de imposto de renda"}</a>
+        </div>
+      </div>`;
+
+    const ics = $("ics"); if (ics) ics.onclick = () => baixaIcs(futuras, porParcela, l, y);
+    $("waBtn").onclick = () => evento("generate_lead", { method: "ferramenta_estimated_tax" });
+    $("taxBtn").onclick = () => evento("generate_lead", { method: "ferramenta_estimated_tax_taxform" });
+
+    if (usuario && !registrado) { registrado = true; evento("ferramenta_usada", { ferramenta: "estimated_tax" }); }
+  }
+
+  function evento(nome, p) { try { if (window.gtag) gtag("event", nome, p); } catch (e) {} }
+
+  function baixaIcs(datas, valor, l, y) {
+    const d8 = iso => iso.replace(/-/g, "");
+    const prox = iso => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10).replace(/-/g, ""); };
+    const titulo = l === "en" ? "Estimated tax payment" : "Pagamento do estimated tax";
+    const desc = (l === "en" ? `Pay about ${usd(valor)} to the IRS (tax year ${y}). Pay at irs.gov/payments. Estimate from aureafi.com.` : `Pagar cerca de ${usd(valor)} ao IRS (ano do imposto ${y}). Pague em irs.gov/payments. Estimativa de aureafi.com.`);
+    const agora = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    const ev = datas.map((d, i) => [
+      "BEGIN:VEVENT", `UID:estimated-tax-${y}-${i + 1}@aureafi.com`, `DTSTAMP:${agora}`,
+      `DTSTART;VALUE=DATE:${d8(d)}`, `DTEND;VALUE=DATE:${prox(d)}`,
+      `SUMMARY:${titulo} ${y} · Aurea`, `DESCRIPTION:${desc}`,
+      "BEGIN:VALARM", "TRIGGER:-P3D", "ACTION:DISPLAY", `DESCRIPTION:${titulo}`, "END:VALARM",
+      "END:VEVENT"].join("\r\n"));
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Aurea Financial//Estimated tax//PT", "CALSCALE:GREGORIAN", ...ev, "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+    a.download = `estimated-tax-${y}.ics`; document.body.appendChild(a); a.click(); a.remove();
+    evento("ferramenta_agenda", { ferramenta: "estimated_tax" });
+  }
+
+  /* textos das opções dos selects no idioma da página */
+  function traduzSelects() {
+    const l = lang();
+    document.querySelectorAll("option[data-pt]").forEach(o => o.textContent = o.dataset[l]);
+  }
+  new MutationObserver(() => { traduzSelects(); calcula(false); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+
+  botoesAno(); traduzSelects(); calcula(false);
+})();
+</script>
+</body>
+</html>
