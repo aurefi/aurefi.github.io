@@ -901,7 +901,9 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     if (imp.ano && impQAberto() && !(imp.q[imp.ano] && imp.q[imp.ano].enviado_em)) n++;
     return n;
   }
-  const impQAberto = () => imp.decls.some(d => d.ano === imp.ano && ["docs", "preparo"].includes(d.status));
+  // questionário do ano: some quando todas as declarações do ano vêm com "questionario": false (ex.: cliente que já respondeu o formulário)
+  const impQUsa = () => imp.decls.some(d => d.ano === imp.ano && d.questionario !== false);
+  const impQAberto = () => impQUsa() && imp.decls.some(d => d.ano === imp.ano && ["docs", "preparo"].includes(d.status));
   function impSync() {
     document.body.classList.toggle("so-imposto", impSo());
     $("nav-imp").hidden = !impTem();
@@ -973,8 +975,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   let impQEditando = false;
   function impQRender(msg, erro) {
     const box = $("imp-q"), ano = imp.ano, ro = somenteLeitura();
-    box.hidden = !ano;
-    if (!ano) return;
+    box.hidden = !ano || !impQUsa();
+    if (box.hidden) return;
     const q = imp.q[ano] || { respostas: {} }, r = q.respostas || {};
     const aberto = impQAberto();
     let h = `<h2>${T("imp_q_t").replace("{a}", ano)}</h2>`;
