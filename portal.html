@@ -163,6 +163,9 @@
 .nt-ind .nt-ext b{display:block;font-size:20px;color:var(--ink)}
 .nt-ind .nt-max{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#E6F4EC;color:#1F5A43;font-weight:600}
 .ind-cr .nt-m{color:#7A5410}
+/* Menu lateral em tela baixa (notebook): o "Sair" não pode ficar escondido embaixo */
+@media (min-width:901px){ .side-nav{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(251,243,232,.25) transparent} }
+@media (min-width:901px) and (max-height:860px){ .side-nav{gap:12px;padding:14px 14px} .side-logo img{height:48px} .side-links .nav-btn{padding-top:8px;padding-bottom:8px} .side-bottom .side-link{padding-top:5px;padding-bottom:5px} .side-lang{margin-bottom:4px} }
 /* ---- Imposto ---- */
 .so-imposto .nav-btn[data-page="dash"],.so-imposto .nav-btn[data-page="reports"],.so-imposto .nav-btn[data-page="pend"]{display:none!important}
 .imp-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;max-width:900px;margin:0 0 16px}
@@ -851,6 +854,6 @@ window.PAGE_DICT = {
 <script src="main.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="portal.js?v=20261216c"></script>
+<script src="portal.js?v=20261217a"></script>
 </body>
 </html>

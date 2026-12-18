@@ -999,7 +999,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const ds = imp.decls.filter(d => d.ano === imp.ano);
     const pzD = ds.map(d => d.prazo_docs).filter(Boolean).sort()[0], pzE = ds.map(d => d.prazo).filter(Boolean).sort()[0];
     $("imp-top").innerHTML = (anos.length > 1 ? `<label>${T("imp_ano")} <select id="imp-ano">${anos.map(a => `<option value="${a}"${a === imp.ano ? " selected" : ""}>${T("imp_ano_v").replace("{a}", a)}</option>`).join("")}</select></label>` : "")
-      + `<div class="imp-prazos">${pzD ? `<span>${T("imp_pz_docs")} <b>${dataLonga(pzD)}</b></span>` : ""}${pzE ? `<span>${T("imp_pz_ent")} <b>${dataLonga(pzE)}</b></span>` : ""}</div>`;
+      + `<div class="imp-prazos">${pzD ? `<span>${T("imp_pz_docs")} <b>${dataLonga(pzD)}</b></span>` : ""}${pzE && ds.length === 1 ? `<span>${T("imp_pz_ent")} <b>${dataLonga(pzE)}</b></span>` : ""}</div>`;
     $("imp-decls").innerHTML = ds.map(d => impDecl(d, ro)).join("");
     impQRender();
   }
