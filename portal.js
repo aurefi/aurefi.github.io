@@ -38,9 +38,21 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
 
   // ---------- Formatação ----------
   const locale = () => currentLang === "en" ? "en-US" : "pt-BR";
-  const money = v => v == null || isNaN(v) ? "—" : new Intl.NumberFormat(locale(), { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(v);
-  const short = v => { const a = Math.abs(v), s = v < 0 ? "-" : ""; return a >= 1e6 ? s + "$" + (a / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : a >= 1e3 ? s + "$" + (a / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "k" : s + "$" + Math.round(a); };
-  const pct = v => (v >= 0 ? "+" : "") + v.toFixed(1).replace(".", currentLang === "en" ? "." : ",") + "%";
+  // formato dos números: "auto" segue o idioma; o cliente pode fixar 1.234,56 (Brasil) ou 1,234.56 (EUA) em Configurações
+  const numLoc = () => { const f = (typeof cfg !== "undefined" && cfg && cfg.numeros) || "auto"; return f === "br" ? "pt-BR" : f === "us" ? "en-US" : locale(); };
+  const numDec = () => numLoc() === "en-US" ? "." : ",";
+  // valores em dólar escritos nos textos da Aurea (notas, pendências, recados): reescreve no formato escolhido
+  const fmtTxt = t => t == null ? t : String(t).replace(/(US\$\s?|\$\s?)(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d.,]\d)/g, (m, pre, num) => {
+    const k = Math.max(num.lastIndexOf("."), num.lastIndexOf(","));
+    let dec = 0, inteiro = num, frac = "";
+    if (k >= 0 && num.length - k - 1 <= 2) { inteiro = num.slice(0, k); frac = num.slice(k + 1); dec = 2; }
+    const v = Number(inteiro.replace(/[.,]/g, "") + (frac ? "." + frac : ""));
+    if (!isFinite(v)) return m;
+    return pre + new Intl.NumberFormat(numLoc(), { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v);
+  });
+  const money = v => v == null || isNaN(v) ? "—" : new Intl.NumberFormat(numLoc(), { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(v);
+  const short = v => { const a = Math.abs(v), s = v < 0 ? "-" : ""; return a >= 1e6 ? s + "$" + (a / 1e6).toFixed(1).replace(/\.0$/, "").replace(".", numDec()) + "M" : a >= 1e3 ? s + "$" + (a / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, "").replace(".", numDec()) + "k" : s + "$" + Math.round(a); };
+  const pct = v => (v >= 0 ? "+" : "") + v.toFixed(1).replace(".", numDec()) + "%";
   const mName = (y, m, style = "long") => { const s = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: style }).replace(".", ""); return s.charAt(0).toUpperCase() + s.slice(1); };
   const mTitle = k => { const [y, m] = k.split("-").map(Number); return currentLang === "en" ? `${mName(y, m)} ${y}` : `${mName(y, m)} de ${y}`; };
   const fmtSize = b => !b ? "" : b < 1048576 ? Math.round(b / 1024) + " KB" : (b / 1048576).toFixed(1) + " MB";
@@ -284,7 +296,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     // Nota
     const noteKey = selPeriod !== "ytd" ? selPeriod : mk.slice().reverse().find(k => data[k].note);
     const note = noteKey ? data[noteKey].note : null;
-    $("note-card").hidden = !note; $("note-text").textContent = note || "";
+    $("note-card").hidden = !note; $("note-text").textContent = fmtTxt(note) || "";
     $("note-title").textContent = T("note_t") + (noteKey ? " · " + mName(+noteKey.slice(0, 4), +noteKey.slice(5)) : "");
 
     renderChart(mk);
@@ -324,7 +336,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       : chartMode === "margin" ? (n.receita && n.lucro != null ? n.lucro / n.receita * 100 : null)
       : null;
     const valor = p => chartMode === "after" ? (p.n.lucro != null && data[p.k].draw != null ? p.n.lucro - data[p.k].draw : null) : serie(p.n);
-    const fmtV = v => emPct ? v.toFixed(1).replace(".", currentLang === "en" ? "." : ",") + "%" : short(v);
+    const fmtV = v => emPct ? v.toFixed(1).replace(".", numDec()) + "%" : short(v);
     $("chart-title").textContent = `${T("chart_t")} · ${selYear}`;
     $("chart-title-net").textContent = `${T("chart_net")} · ${selYear}`;
     $("chart-title-margin").textContent = `${T("chart_margin")} · ${selYear}`;
@@ -398,7 +410,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const showTip = el => {
       const n = data[el.dataset.k].num;
       tip.innerHTML = `<b>${mTitle(el.dataset.k)}</b><span><i class="lg rev"></i>${T("k_rev")}<em>${money(n.receita)}</em></span><span><i class="lg exp"></i>${T("k_exp")}<em>${money(n.despesas)}</em></span><span><i class="lg net"></i>${T("k_net")}<em>${money(n.lucro)}</em></span>`
-        + (n.receita && n.lucro != null ? `<span>${T("margin")}<em>${(n.lucro / n.receita * 100).toFixed(1).replace(".", currentLang === "en" ? "." : ",")}%</em></span>` : "")
+        + (n.receita && n.lucro != null ? `<span>${T("margin")}<em>${(n.lucro / n.receita * 100).toFixed(1).replace(".", numDec())}%</em></span>` : "")
         + (data[el.dataset.k].draw != null && n.lucro != null ? `<span>${T("k_draw")}<em>${money(-data[el.dataset.k].draw)}</em></span><span>${T("k_after")}<em>${money(n.lucro - data[el.dataset.k].draw)}</em></span>` : "")
         + (soLucro && acc[el.dataset.k] != null ? `<span><i class="lg acc"></i>${T(emPct ? "lg_acc_m" : chartMode === "after" ? "lg_acc_a" : "lg_acc")}<em>${emPct ? fmtV(acc[el.dataset.k]) : money(acc[el.dataset.k])}</em></span>` : "");
       tip.hidden = false;
@@ -427,7 +439,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   $("tbl-toggle").addEventListener("click", () => { showTable = !showTable; renderTable(Object.keys(data).filter(k => k.startsWith(selYear) && data[k].num).sort()); });
 
   // ---------- Minha conta: transações por mês e faixa do plano ----------
-  const nFmt = n => new Intl.NumberFormat(locale()).format(n);
+  const nFmt = n => new Intl.NumberFormat(numLoc()).format(n);
   const lastClosed = () => { const d = new Date(); return prevKey(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`); };
   const txSide = q => !tx.plano || q == null ? 0 : (tx.plano.max != null && q > tx.plano.max) ? 1 : (tx.plano.min > 0 && q < tx.plano.min) ? -1 : 0;
   function renderTx() {
@@ -508,7 +520,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   // ---------- Configurações (preferências do cliente: geral, avisos, Estella e relatórios) ----------
   const CFG_TABLE = "cliente_config";
   const CFG_PADRAO = {
-    idioma: null, painel: "all",
+    idioma: null, painel: "all", numeros: "auto",
     aviso_pend_portal: true, aviso_pend_whats: false, aviso_pend_email: false, aviso_rel_portal: true, aviso_rel_whats: false, aviso_rel_email: false, pend_lembrete: 0,
     contato2: false, contato2_nome: null, contato2_email: null, contato2_whats: null,
     resumo: "mensal", contas: true, contas_dias: 7, invoices: true, impostos: true, retirada: false, retirada_limite: null,
@@ -516,7 +528,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   };
   // Cada cartão salva só os próprios campos
   const CFG_CARDS = {
-    geral: ["idioma", "painel"],
+    geral: ["idioma", "painel", "numeros"],
     avisos: ["aviso_pend_portal", "aviso_pend_whats", "aviso_pend_email", "aviso_rel_portal", "aviso_rel_whats", "aviso_rel_email", "pend_lembrete", "contato2", "contato2_nome", "contato2_email", "contato2_whats"],
     estella: ["resumo", "contas", "contas_dias", "invoices", "impostos", "retirada", "retirada_limite"],
     rel: ["relatorios"]
@@ -573,6 +585,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     box.innerHTML =
       card("geral",
         linha(T("cf_idioma"), T("cf_idioma_d"), `<div class="es-seg" role="group">${[["pt", "Português"], ["en", "English"]].map(([v, t]) => `<button type="button" data-escampo="idioma" data-esv="${v}" aria-pressed="${idiomaAtual === v}"${dis}>${t}</button>`).join("")}</div>`)
+        + linha(T("cf_num"), T("cf_num_d"), seg("numeros", [["auto", T("cf_n_auto")], ["br", "1.234,56"], ["us", "1,234.56"]]))
         + linha(T("cf_painel"), T("cf_painel_d"), seg("painel", [["all", T("cf_p_all")], ["net", T("cf_p_net")], ["margin", T("cf_p_margin")], ["after", T("cf_p_after")]])))
       + card("avisos",
         linha(T("cf_av_pend"), T("cf_av_pend_d"), canais("aviso_pend"))
@@ -654,7 +667,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       ? `<small>${a.visto_em ? T("al_cli_seen").replace("{d}", dt) : T("al_cli_new")}</small>`
       : (a.visto_em ? `<small>${T("al_seen_on").replace("{d}", dt)}</small>` : `<button type="button" data-alok="${a.id}">${T("al_ok")}</button>`);
     return `<div class="al-item ${alVermelho(a) ? "red" : "yellow"} ${a.visto_em ? "seen" : ""}">
-      <div class="al-body"><b>${escH(a.titulo)}</b>${a.texto ? `<p>${escH(a.texto)}</p>` : ""}${alPrazo(a)}</div>
+      <div class="al-body"><b>${escH(fmtTxt(a.titulo))}</b>${a.texto ? `<p>${escH(fmtTxt(a.texto))}</p>` : ""}${alPrazo(a)}</div>
       <div class="al-side">${a.valor != null ? `<span class="al-val">${a.valor < 0 ? "-" : ""}${money2(a.valor)}</span>` : ""}${lado}</div></div>`;
   }
   // Números no menu: vermelho = alertas não vistos, amarelo = recados não vistos (não aparecem no modo admin)
@@ -723,7 +736,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   const pdAbertas = m => duv.filter(x => (!m || x.mes === m) && !pdFechada(x) && !pdRespondida(x));
   const dataCurta = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(locale(), { day: "2-digit", month: "short" }).replace(".", ""); };
   const dataLonga = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit", year: "numeric" }); };
-  const money2 = v => new Intl.NumberFormat(locale(), { style: "currency", currency: "USD" }).format(Math.abs(v));
+  const money2 = v => new Intl.NumberFormat(numLoc(), { style: "currency", currency: "USD" }).format(Math.abs(v));
   const escH = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const somenteLeitura = () => document.body.classList.contains("admin-view");
 
@@ -954,7 +967,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       if (d.aceita_em) cx.push(`<span><b style="font-size:16px">${dataLonga(d.aceita_em)}</b>${T("imp_aceita")}</span>`);
       h += `<div class="imp-sec"><h3>${T("imp_res_t")}</h3><div class="imp-res">${cx.join("")}</div></div>`;
     }
-    if (d.nota) h += `<div class="imp-nota"><b>${T("imp_nota")}:</b> ${escH(d.nota)}</div>`;
+    if (d.nota) h += `<div class="imp-nota"><b>${T("imp_nota")}:</b> ${escH(fmtTxt(d.nota))}</div>`;
     return h + `</div>`;
   }
   let impQEditando = false;
@@ -1470,7 +1483,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     } else {
       corpo = `<div class="pd-btns">
         ${x.palpite ? `<button type="button" class="yes" data-pdans="${x.id}" data-v="confirmado">${T("pd_yes")}</button>` : ""}
-        ${opcoes.map(o => `<button type="button" data-pdans="${x.id}" data-v="${escH(o)}">${escH(o)}</button>`).join("")}
+        ${opcoes.map(o => `<button type="button" data-pdans="${x.id}" data-v="${escH(o)}">${escH(fmtTxt(o))}</button>`).join("")}
         <button type="button" data-pdother="${x.id}">${T("pd_other")}</button>
         ${x.resposta ? `<button type="button" data-pdcancel="${x.id}">${T("pd_cancel")}</button>` : ""}</div>`;
     }
@@ -1481,9 +1494,9 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     return `<div class="pd-card${resp ? " done" : ""}" id="pd-${x.id}">
       <div class="pd-top"><span>${dataCurta(x.data_transacao)} · ${escH(x.conta)}${pdVariosPrazos && !fechada && !resp ? `<br><b class="pd-due">${T("pd_due").replace("{d}", dataCurta(x.prazo))}</b>` : ""}</span>
         <span class="pd-val">${x.valor < 0 ? "-" : "+"}${money2(x.valor)}<small>${T(x.valor < 0 ? "pd_out" : "pd_in")}</small></span></div>
-      <div class="pd-desc">${escH(x.descricao)}</div>
-      <p class="pd-q">${escH(x.pergunta)}</p>
-      ${x.palpite && !(x.resposta && (!editando || pdAberta[x.id] === "nota")) ? `<div class="pd-guess">${T("pd_guess")}: <b>${escH(x.palpite)}</b></div>` : ""}
+      <div class="pd-desc">${escH(fmtTxt(x.descricao))}</div>
+      <p class="pd-q">${escH(fmtTxt(x.pergunta))}</p>
+      ${x.palpite && !(x.resposta && (!editando || pdAberta[x.id] === "nota")) ? `<div class="pd-guess">${T("pd_guess")}: <b>${escH(fmtTxt(x.palpite))}</b></div>` : ""}
       ${corpo}${rec}${falta}<p class="pd-msg" id="pdm-${x.id}" role="status"></p>
     </div>`;
   }

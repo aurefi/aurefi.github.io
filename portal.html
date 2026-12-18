@@ -32,6 +32,9 @@
 .lk-or{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:var(--muted);font-size:13px}
 .lk-or::before,.lk-or::after{content:"";flex:1;height:1px;background:var(--line,#e6dccb)}
 .lk-btn{width:100%;background:transparent;border:1px solid var(--ink,#1b231f);color:var(--ink,#1b231f)}
+.lk-btn{justify-content:center}
+.lk-btn:hover,.lk-btn:focus-visible{background:var(--ink,#1b231f);color:var(--cream,#F6ECE0);transform:translateY(-1px);box-shadow:0 6px 14px rgba(27,35,31,.18)}
+.lk-btn:active{transform:none;box-shadow:none}
 #lk-form .sub{margin-top:0}#lk-cod-box{margin-top:18px}
 #lk-cod{letter-spacing:6px;font-size:20px;text-align:center}
 .lk-voltar{display:block;margin:12px auto 0;background:none;border:0;padding:4px;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}
@@ -463,7 +466,7 @@
         <p class="msg" id="login-msg" role="status"></p>
       </form>
       <div class="lk-or"><span data-i18n="lk_or">ou</span></div>
-      <button type="button" class="btn lk-btn" id="lk-abrir" data-i18n="lk_btn">Entrar sem senha (receber link por e-mail)</button>
+      <button type="button" class="btn lk-btn" id="lk-abrir" data-i18n="lk_btn">Entrar sem senha, com link por e‑mail</button>
       <form id="lk-form" novalidate hidden>
         <p class="sub" data-i18n="lk_d">Digite o seu e-mail. A Aurea manda na hora um link para entrar e um código de 6 números.</p>
         <label for="lk-email" data-i18n="email">E-mail</label>
@@ -872,7 +875,8 @@ window.PAGE_DICT = {
     acc_t:"Dados de acesso", pw_t:"Trocar senha", pw_new:"Nova senha (mínimo de 10 caracteres)", pw_conf:"Repita a nova senha", pw_save:"Salvar nova senha",
     help_q:"Dúvidas sobre os seus números?", help_wa:"Fale com a Aurea no WhatsApp",
     v_new:"Abrir em nova aba", v_dl:"Baixar",
-    lk_or:"ou", lk_btn:"Entrar sem senha (receber link por e-mail)", lk_d:"Digite o seu e-mail. A Aurea manda na hora um link para entrar e um código de 6 números.", lk_send:"Enviar link", lk_cod:"Ou digite o código que chegou no e-mail", lk_back:"Voltar para entrar com senha",
+    cf_num:"Formato dos números", cf_num_d:"Como os valores aparecem no portal, inclusive nas notas e pendências da Aurea. Automático segue o idioma: 1.234,56 em português e 1,234.56 em inglês.", cf_n_auto:"Automático",
+    lk_or:"ou", lk_btn:"Entrar sem senha, com link por e‑mail", lk_d:"Digite o seu e-mail. A Aurea manda na hora um link para entrar e um código de 6 números.", lk_send:"Enviar link", lk_cod:"Ou digite o código que chegou no e-mail", lk_back:"Voltar para entrar com senha",
     lk_fill:"Digite o seu e-mail.", lk_wait:"Enviando...", lk_sent:"Pronto! Se este e-mail tem acesso ao portal, o link chega em até 1 minuto. Olhe também o spam.", lk_resend:"Enviar de novo", lk_espera:"Espere um minuto antes de pedir outro link.", lk_err:"Não foi possível enviar agora. Tente de novo em alguns minutos ou fale com a Aurea no WhatsApp.",
     lk_cod_fill:"Digite o código de 6 números.", lk_cod_bad:"Código errado ou vencido. Peça um link novo.", lk_venceu:"Esse link já foi usado ou venceu (vale 1 hora). Peça um novo abaixo.",
     m_fill:"Preencha e-mail e senha.", m_bad:"E-mail ou senha incorretos.", m_wait:"Entrando...",
@@ -927,7 +931,8 @@ window.PAGE_DICT = {
     acc_t:"Sign-in details", pw_t:"Change password", pw_new:"New password (at least 10 characters)", pw_conf:"Repeat the new password", pw_save:"Save new password",
     help_q:"Questions about your numbers?", help_wa:"Message Aurea on WhatsApp",
     v_new:"Open in new tab", v_dl:"Download",
-    lk_or:"or", lk_btn:"Sign in without a password (email me a link)", lk_d:"Enter your email. Aurea will send you a sign-in link and a 6-digit code right away.", lk_send:"Send link", lk_cod:"Or type the code from the email", lk_back:"Back to sign in with password",
+    cf_num:"Number format", cf_num_d:"How amounts appear in the portal, including Aurea's notes and pending items. Automatic follows the language: 1.234,56 in Portuguese and 1,234.56 in English.", cf_n_auto:"Automatic",
+    lk_or:"or", lk_btn:"Sign in with an email link, no password", lk_d:"Enter your email. Aurea will send you a sign-in link and a 6-digit code right away.", lk_send:"Send link", lk_cod:"Or type the code from the email", lk_back:"Back to sign in with password",
     lk_fill:"Please enter your email.", lk_wait:"Sending...", lk_sent:"Done! If this email has portal access, the link arrives within 1 minute. Check your spam folder too.", lk_resend:"Send again", lk_espera:"Please wait a minute before asking for another link.", lk_err:"We couldn't send it right now. Try again in a few minutes or message Aurea on WhatsApp.",
     lk_cod_fill:"Please enter the 6-digit code.", lk_cod_bad:"Wrong or expired code. Ask for a new link.", lk_venceu:"This link was already used or has expired (valid for 1 hour). Ask for a new one below.",
     m_fill:"Please enter your email and password.", m_bad:"Incorrect email or password.", m_wait:"Signing in...",
@@ -950,6 +955,6 @@ window.PAGE_DICT = {
 <script src="main.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="portal.js?v=20261218a"></script>
+<script src="portal.js?v=20261218b"></script>
 </body>
 </html>
