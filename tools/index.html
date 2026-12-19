@@ -29,7 +29,13 @@
   .fr-lista p{font-size:16px;color:#3E453F;flex:1}
   .fr-lista a.btn{margin-top:18px;align-self:flex-start}
   .fr-lista .breve{margin-top:18px;font:600 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-  .fr-lista li.off{opacity:.7}
+  .fr-lista li.off{opacity:.85}
+  .fr-lista li.surpresa{position:relative;background:repeating-linear-gradient(135deg,var(--cream-2) 0 14px,#F1E4D1 14px 28px)}
+  .fr-lista li.surpresa b{color:var(--muted)}
+  .fr-lista li.surpresa p{font-style:italic}
+  .fr-lista .cadeado{position:absolute;top:22px;right:22px;width:16px;height:12px;border:2px solid var(--gold);border-radius:2px}
+  .fr-lista .cadeado::before{content:"";position:absolute;left:1px;bottom:100%;width:10px;height:8px;border:2px solid var(--gold);border-bottom:0;border-radius:6px 6px 0 0}
+  .fr-lista .breve{color:var(--brown)}
 </style>
 </head>
 <body data-page="ferramentas">
@@ -52,25 +58,29 @@
         <p><span data-show="pt">Quanto separar por trimestre para o IRS e as datas de cada pagamento.</span><span data-show="en">How much to set aside each quarter for the IRS, and when each payment is due.</span></p>
         <a class="btn btn-dark" href="tools/estimated-tax/"><span data-show="pt">Calcular</span><span data-show="en">Calculate</span></a>
       </li>
-      <li class="off">
-        <b><span data-show="pt">LLC ou S-Corp: quanto eu economizo?</span><span data-show="en">LLC or S-Corp: how much would I save?</span></b>
-        <p><span data-show="pt">Compare o imposto como LLC comum e como S-Corp.</span><span data-show="en">Compare your taxes as a regular LLC and as an S-Corp.</span></p>
-        <span class="breve"><span data-show="pt">Em breve</span><span data-show="en">Coming soon</span></span>
+      <li class="off surpresa" data-data="2026-12-20">
+        <span class="cadeado" aria-hidden="true"></span>
+        <b><span data-show="pt">Ferramenta 2: surpresa</span><span data-show="en">Tool 2: a surprise</span></b>
+        <p><span data-show="pt">Para quem já se perguntou se a estrutura da empresa está custando imposto demais.</span><span data-show="en">For anyone who has wondered if their business setup is costing them too much in taxes.</span></p>
+        <span class="breve" data-quando></span>
       </li>
-      <li class="off">
-        <b><span data-show="pt">Checklist de documentos para o imposto</span><span data-show="en">Tax document checklist</span></b>
-        <p><span data-show="pt">O que juntar antes de declarar, com PDF para baixar.</span><span data-show="en">What to gather before filing, with a PDF to download.</span></p>
-        <span class="breve"><span data-show="pt">Em breve</span><span data-show="en">Coming soon</span></span>
+      <li class="off surpresa" data-data="2026-12-21">
+        <span class="cadeado" aria-hidden="true"></span>
+        <b><span data-show="pt">Ferramenta 3: surpresa</span><span data-show="en">Tool 3: a surprise</span></b>
+        <p><span data-show="pt">Para chegar na temporada de imposto sem esquecer nenhum papel.</span><span data-show="en">To get to tax season without forgetting a single document.</span></p>
+        <span class="breve" data-quando></span>
       </li>
-      <li class="off">
-        <b><span data-show="pt">Calculadora de milhagem</span><span data-show="en">Mileage calculator</span></b>
-        <p><span data-show="pt">Quanto as milhas que você dirige a trabalho reduzem o seu imposto.</span><span data-show="en">How much the miles you drive for work lower your taxes.</span></p>
-        <span class="breve"><span data-show="pt">Em breve</span><span data-show="en">Coming soon</span></span>
+      <li class="off surpresa" data-data="2026-12-22">
+        <span class="cadeado" aria-hidden="true"></span>
+        <b><span data-show="pt">Ferramenta 4: surpresa</span><span data-show="en">Tool 4: a surprise</span></b>
+        <p><span data-show="pt">Para quem passa o dia no carro, de cliente em cliente.</span><span data-show="en">For those who spend the day driving from client to client.</span></p>
+        <span class="breve" data-quando></span>
       </li>
-      <li class="off">
-        <b><span data-show="pt">Calendário de prazos do IRS</span><span data-show="en">IRS deadline calendar</span></b>
-        <p><span data-show="pt">Todos os prazos do ano para você e para a empresa, direto na sua agenda.</span><span data-show="en">Every deadline of the year for you and your business, right in your calendar.</span></p>
-        <span class="breve"><span data-show="pt">Em breve</span><span data-show="en">Coming soon</span></span>
+      <li class="off surpresa" data-data="2026-12-23">
+        <span class="cadeado" aria-hidden="true"></span>
+        <b><span data-show="pt">Ferramenta 5: surpresa</span><span data-show="en">Tool 5: a surprise</span></b>
+        <p><span data-show="pt">Para nunca mais ser pego de surpresa por uma data do IRS.</span><span data-show="en">So an IRS date never catches you off guard again.</span></p>
+        <span class="breve" data-quando></span>
       </li>
     </ul>
   </div>
@@ -85,5 +95,24 @@ window.PAGE_DICT = {
 };
 </script>
 <script src="main.js"></script>
+<script>
+(function () {
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  function rotulos() {
+    const en = document.documentElement.lang === "en";
+    document.querySelectorAll("li[data-data]").forEach(li => {
+      const d = li.dataset.data, el = li.querySelector("[data-quando]");
+      const dias = Math.round((new Date(d + "T12:00:00") - new Date(hoje + "T12:00:00")) / 864e5);
+      const dt = new Date(d + "T12:00:00").toLocaleDateString(en ? "en-US" : "pt-BR", { weekday: "long", day: "numeric", month: en ? "long" : "2-digit" });
+      el.textContent = dias > 1 ? (en ? "Arrives " + dt : "Chega " + dt)
+        : dias === 1 ? (en ? "Arrives tomorrow" : "Chega amanhã")
+        : dias === 0 ? (en ? "Arrives today" : "Chega hoje")
+        : (en ? "Coming soon" : "Em breve");
+    });
+  }
+  rotulos();
+  new MutationObserver(rotulos).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+})();
+</script>
 </body>
 </html>
