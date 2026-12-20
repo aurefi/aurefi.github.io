@@ -392,7 +392,15 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       if (emPct) { if (p.n.receita && p.n.lucro != null) { sL += p.n.lucro; sR += p.n.receita; acc[p.k] = sL / sR * 100; nAcc++; } }
       else { const v = valor(p); if (v != null) { sV += v; acc[p.k] = sV; nAcc++; } }
     });
+    // acumulado do ano anterior (mesma conta), para a sombra da linha
+    const accAnt = {}; let aV = 0, aL = 0, aR = 0;
+    if (soLucro && comparar) pts.forEach(p => {
+      const a = p.ant; if (!a) return;
+      if (emPct) { if (a.n.receita && a.n.lucro != null) { aL += a.n.lucro; aR += a.n.receita; accAnt[p.k] = aL / aR * 100; } }
+      else { const v = valor(a); if (v != null) { aV += v; accAnt[p.k] = aV; } }
+    });
     const vals = pts.filter(p => p.n).flatMap(p => soLucro ? [valor(p), acc[p.k]] : [p.n.receita, p.n.despesas, p.n.lucro]).filter(v => v != null);
+    if (comparar) pts.forEach(p => { if (accAnt[p.k] != null) vals.push(accAnt[p.k]); if (!soLucro && p.ant && p.ant.n.lucro != null) vals.push(p.ant.n.lucro); });
     if (comparar) pts.forEach(p => { if (p.ant) (soLucro ? [valor(p.ant)] : [p.ant.n.receita, p.ant.n.despesas]).forEach(v => { if (v != null) vals.push(v); }); });
     const W = Math.max(320, Math.round(box.clientWidth || 800)), H = W < 560 ? 220 : 280, L = 50, R = 6, Tp = 14, B = 28;
     const nice = v => { if (!v) return 0; const p = Math.pow(10, Math.floor(Math.log10(Math.abs(v)))), n = Math.abs(v) / p; const s = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => n <= x + 1e-9); return Math.sign(v) * s * p; };
@@ -436,6 +444,17 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       s += bar(cx - bw - 1, p.n.receita, "rev") + bar(cx + 1, p.n.despesas, "exp");
       if (p.n.lucro != null) line.push([cx, yy(p.n.lucro)]);
     });
+    // sombras das linhas do ano anterior: lucro (no gráfico completo) e acumulado (nos de uma série), em tom claro, atrás das linhas do ano
+    if (comparar && !soLucro) {
+      const la = pts.filter(p => p.ant && p.ant.n.lucro != null).map(p => [L + cw * p.i + cw / 2, yy(p.ant.n.lucro)]);
+      if (la.length > 1) s += `<polyline class="net-line ghost" points="${la.map(a => a.join(",")).join(" ")}"/>`;
+      la.forEach(([x, yv]) => { s += `<circle class="net-dot ghost" cx="${x}" cy="${yv}" r="3.5"/>`; });
+    }
+    if (comparar && soLucro) {
+      const aa = pts.filter(p => accAnt[p.k] != null).map(p => [L + cw * p.i + cw / 2, yy(accAnt[p.k])]);
+      if (aa.length > 1) s += `<polyline class="acc-line ghost" points="${aa.map(a => a.join(",")).join(" ")}"/>`;
+      aa.forEach(([x, yv]) => { s += `<circle class="acc-dot ghost" cx="${x}" cy="${yv}" r="3.5"/>`; });
+    }
     if (soLucro && nAcc > 1) {   // com um mês só, o acumulado é igual à barra
       const al = pts.filter(p => acc[p.k] != null).map(p => [L + cw * p.i + cw / 2, yy(acc[p.k]), acc[p.k]]);
       s += `<polyline class="acc-line" points="${al.map(a => a[0] + "," + a[1]).join(" ")}"/>`;
@@ -458,6 +477,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
         + (n.receita && n.lucro != null ? `<span>${T("margin")}<em>${(n.lucro / n.receita * 100).toFixed(1).replace(".", numDec())}%</em></span>` : "")
         + (p.draw != null && n.lucro != null ? `<span>${T("k_draw")}<em>${money(-p.draw)}</em></span><span>${T("k_after")}<em>${money(n.lucro - p.draw)}</em></span>` : "")
         + (comparar && p.ant ? impAntTip(p, soLucro, emPct, valor, fmtV, y - 1) : "")
+        + (comparar && !soLucro && p.ant && p.ant.n.lucro != null ? `<span class="ant"><i class="lg net ghost"></i>${T("k_net")} ${y - 1}<em>${money(p.ant.n.lucro)}</em></span>` : "")
+        + (comparar && soLucro && accAnt[el.dataset.k] != null ? `<span class="ant"><i class="lg acc ghost"></i>${T(emPct ? "lg_acc_m" : chartMode === "after" ? "lg_acc_a" : "lg_acc")} ${y - 1}<em>${emPct ? fmtV(accAnt[el.dataset.k]) : money(accAnt[el.dataset.k])}</em></span>` : "")
         + (soLucro && acc[el.dataset.k] != null ? `<span><i class="lg acc"></i>${T(emPct ? "lg_acc_m" : chartMode === "after" ? "lg_acc_a" : "lg_acc")}<em>${emPct ? fmtV(acc[el.dataset.k]) : money(acc[el.dataset.k])}</em></span>` : "");
       tip.hidden = false;
       const br = el.getBoundingClientRect(), cr = card.getBoundingClientRect();
@@ -1283,7 +1304,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
           return `<tr><td class="c-num">${escH(x.numero ? "#" + x.numero : "—")}</td><td class="c-cli"><span class="cli">${escH(x.cliente_nome)}</span>${x.recorrente ? `<span class="sub">${T("inv_rec")}</span>` : ""}</td>
           <td class="hm">${dataLonga(x.data)}</td><td class="c-venc">${x.vencimento ? dataLonga(x.vencimento) : "—"}${st === "vencida" ? `<span class="sub" style="color:#B3261E">${T(d === 1 ? "inv_venc_ha1" : "inv_venc_ha").replace("{n}", d)}</span>` : st === "paga" && x.paga_em ? `<span class="sub">${T("inv_paga_em").replace("{d}", dataLonga(x.paga_em))}</span>` : ""}</td>
           <td class="n hm">${money2(x.total)}</td><td class="n c-saldo"><span class="dk">${money2(x.saldo)}</span><span class="mb">${money2(st === "paga" ? x.total : x.saldo)}</span></td><td class="c-st"><span class="inv-st ${st}">${T("inv_st_" + st)}</span></td>
-          <td class="n c-pdf">${x.pdf_path ? `<button type="button" class="inv-pdf" data-inv-pdf="${escH(x.pdf_path)}">${T("inv_pdf")}</button>` : ""}</td></tr>`; }).join("") + `</tbody></table>`
+          <td class="n c-pdf">${x.pdf_path ? `<button type="button" class="inv-pdf" data-inv-pdf="${escH(x.pdf_path)}">${T("inv_pdf")}</button>` : ""}${!ro && inv.ativo && !x.anulada ? `<button type="button" class="inv-pdf inv-rep" data-inv-rep="${escH(String(x.id))}" title="${escH(T("inv_q_rep_d"))}">↻ ${T("inv_q_rep")}</button>` : ""}</td></tr>`; }).join("") + `</tbody></table>`
         : `<p class="inv-vazio">${T("inv_vazio")}</p>`) + `</div>`;
     h += `</div>`;
     box.innerHTML = h;
@@ -1321,26 +1342,39 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     box.innerHTML = s + labels + "</svg>";
   }
   let invItens = [{ descricao: "", qtd: 1, valor: "" }];
+  // pedido rápido: para quem + o que foi feito + valor (+ anexo, repetir todo mês); o resto em "Mais detalhes"
+  let invQ = { repetirDe: null, arq: null, detalhes: false };
   function invFormHtml(erro) {
-    const ops = inv.clientes.map(c => `<option value="${c.id}">${escH(c.nome)}</option>`).join("");
+    const ops = inv.clientes.slice().sort((a, b) => a.nome.localeCompare(b.nome)).map(c => `<option value="${c.id}">${escH(c.nome)}</option>`).join("");
     const tot = invItens.reduce((t, x) => t + (+x.qtd || 0) * (+x.valor || 0), 0);
-    return `<div class="pcard inv-card" id="inv-form-card"><h2>${T("inv_form_t")}</h2><div class="inv-form">
-      <div><label for="inv-cli">${T("inv_form_cli")}</label><select id="inv-cli"><option value="">${T("inv_form_esc")}</option>${ops}<option value="novo">${T("inv_form_novo")}</option></select></div>
-      <div class="inv-novo" id="inv-novo-box" hidden><div class="inv-g2"><div><label>${T("inv_form_nome")}</label><input id="inv-n-nome" maxlength="120"></div>
-        <div><label>${T("inv_form_email")}</label><input id="inv-n-email" type="email" maxlength="200"></div></div>
-        <div class="inv-g2"><div><label>${T("inv_form_tel")}</label><input id="inv-n-tel" maxlength="40"></div><div><label>${T("inv_form_end")}</label><input id="inv-n-end" maxlength="300"></div></div></div>
-      <div><label>${T("inv_form_itens")}</label><div class="inv-itens" id="inv-itens">${invItens.map((x, i) => `<div class="inv-item">
-        <div>${i === 0 ? `<label>${T("inv_form_desc")}</label>` : ""}<input data-inv-it="${i}" data-k="descricao" value="${escH(x.descricao)}" maxlength="300"></div>
-        <div>${i === 0 ? `<label>${T("inv_form_qtd")}</label>` : ""}<input data-inv-it="${i}" data-k="qtd" type="number" min="0" step="any" value="${escH(x.qtd)}"></div>
-        <div>${i === 0 ? `<label>${T("inv_form_valor")}</label>` : ""}<input data-inv-it="${i}" data-k="valor" type="number" min="0" step="0.01" value="${escH(x.valor)}"></div>
-        <button type="button" data-inv-rm="${i}" aria-label="Remover"${invItens.length === 1 ? " disabled" : ""}>×</button></div>`).join("")}</div>
-        <div class="inv-acoes" style="margin:8px 0 0;justify-content:space-between"><button type="button" class="btn btn-line sm" id="inv-add">${T("inv_form_add")}</button><span class="inv-total">${T("inv_form_total")} <b id="inv-tot">${money2(tot)}</b></span></div></div>
-      <div class="inv-g2"><div><label for="inv-data">${T("inv_form_data")}</label><input id="inv-data" type="date" value="${hojeISO()}"></div>
-        <div><label for="inv-venc">${T("inv_form_venc")}</label><select id="inv-venc">${["recebimento", "15", "30", "60"].map(v => `<option value="${v}"${v === "30" ? " selected" : ""}>${T("inv_v_" + v)}</option>`).join("")}</select></div></div>
-      <div><label for="inv-msg">${T("inv_form_msg")}</label><textarea id="inv-msg" maxlength="1000"></textarea></div>
-      <div><label for="inv-obs">${T("inv_form_obs")}</label><textarea id="inv-obs" maxlength="1000"></textarea></div>
+    const wa = "https://wa.me/13259565160?text=" + encodeURIComponent(T("inv_q_wa_msg"));
+    return `<div class="pcard inv-card" id="inv-form-card"><h2>${T(invQ.repetirDe ? "inv_q_t_rep" : "inv_form_t").replace("{n}", escH(invQ.repetirDe || ""))}</h2><div class="inv-form">
+      <div><label for="inv-cli">${T("inv_q_quem")}</label><select id="inv-cli"><option value="">${T("inv_form_esc")}</option>${ops}<option value="novo">${T("inv_form_novo")}</option></select></div>
+      <div class="inv-novo" id="inv-novo-box" hidden><div class="inv-g2"><div><label for="inv-n-nome">${T("inv_form_nome")}</label><input id="inv-n-nome" maxlength="120"></div>
+        <div><label for="inv-n-email">${T("inv_form_email")}</label><input id="inv-n-email" type="email" maxlength="200"></div></div></div>
+      <div class="inv-g2 inv-q">
+        <div><label for="inv-q-txt">${T("inv_q_oque")}</label><textarea id="inv-q-txt" maxlength="300" placeholder="${escH(T("inv_q_oque_ph"))}"></textarea></div>
+        <div><label for="inv-q-val">${T("inv_q_valor")}</label><input id="inv-q-val" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></div></div>
+      <div class="inv-q-linha">
+        <label class="inv-q-anexo"><input type="file" id="inv-q-arq" accept="image/*,application/pdf" hidden><span class="btn btn-line sm">📎 ${T("inv_q_anexo")}</span><span class="inv-q-arqn" id="inv-q-arqn">${invQ.arq ? escH(invQ.arq.name) : T("inv_q_anexo_d")}</span></label>
+        <label class="inv-q-rec"><input type="checkbox" id="inv-q-rec"> <span>${T("inv_q_rec")}</span></label>
+      </div>
+      <details class="inv-det" id="inv-det"${invQ.detalhes ? " open" : ""}><summary>${T("inv_q_mais")}</summary><div class="inv-form">
+        <div><label>${T("inv_form_itens")}</label><p class="inv-hint" style="margin:0 0 6px">${T("inv_q_itens_d")}</p><div class="inv-itens" id="inv-itens">${invItens.map((x, i) => `<div class="inv-item">
+          <div>${i === 0 ? `<label>${T("inv_form_desc")}</label>` : ""}<input data-inv-it="${i}" data-k="descricao" value="${escH(x.descricao)}" maxlength="300"></div>
+          <div>${i === 0 ? `<label>${T("inv_form_qtd")}</label>` : ""}<input data-inv-it="${i}" data-k="qtd" type="number" min="0" step="any" value="${escH(x.qtd)}"></div>
+          <div>${i === 0 ? `<label>${T("inv_form_valor")}</label>` : ""}<input data-inv-it="${i}" data-k="valor" type="number" min="0" step="0.01" value="${escH(x.valor)}"></div>
+          <button type="button" data-inv-rm="${i}" aria-label="Remover"${invItens.length === 1 ? " disabled" : ""}>×</button></div>`).join("")}</div>
+          <div class="inv-acoes" style="margin:8px 0 0;justify-content:space-between"><button type="button" class="btn btn-line sm" id="inv-add">${T("inv_form_add")}</button><span class="inv-total">${T("inv_form_total")} <b id="inv-tot">${money2(tot)}</b></span></div></div>
+        <div class="inv-g2"><div><label for="inv-data">${T("inv_form_data")}</label><input id="inv-data" type="date" value="${hojeISO()}"></div>
+          <div><label for="inv-venc">${T("inv_form_venc")}</label><select id="inv-venc">${["padrao", "recebimento", "15", "30", "60"].map(v => `<option value="${v}"${v === "padrao" ? " selected" : ""}>${T("inv_v_" + v)}</option>`).join("")}</select></div></div>
+        <div class="inv-g2"><div><label for="inv-n-tel">${T("inv_form_tel")}</label><input id="inv-n-tel" maxlength="40"></div><div><label for="inv-n-end">${T("inv_form_end")}</label><input id="inv-n-end" maxlength="300"></div></div>
+        <div><label for="inv-msg">${T("inv_form_msg")}</label><textarea id="inv-msg" maxlength="1000"></textarea></div>
+        <div><label for="inv-obs">${T("inv_form_obs")}</label><textarea id="inv-obs" maxlength="1000"></textarea></div>
+      </div></details>
       ${erro ? `<p class="inv-err" role="alert">${erro}</p>` : ""}
       <div class="inv-acoes"><button type="button" class="btn btn-gold sm" id="inv-enviar">${T("inv_form_env")}</button><button type="button" class="btn btn-line sm" id="inv-fechar">${T("inv_form_canc")}</button><span class="inv-hint">${T("inv_prazo_info")}</span></div>
+      <p class="inv-q-wa">${T("inv_q_wa")} <a href="${wa}" target="_blank" rel="noopener">${T("inv_q_wa_l")}</a></p>
       </div></div>`;
   }
   function invTotal() { const t = $("inv-tot"); if (t) t.textContent = money2(invItens.reduce((s, x) => s + (+x.qtd || 0) * (+x.valor || 0), 0)); }
@@ -1351,7 +1385,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     fetch("https://api.web3forms.com/submit", {
       method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ access_key: chave, from_name: "Aurea portal", subject: `${nome} ✧ Nova invoice pedida`,
-        message: `${nome} pediu uma invoice no portal.\n\nLogin: ${folder}\nCliente final: ${cliente}\nTotal: ${money2(p.total)}\nPrazo para emitir: ${p.prazo}\n\nDetalhes: no Mac, python3 ler_invoices.py <cliente>` })
+        message: `${nome} pediu uma invoice no portal.\n\nLogin: ${folder}\nCliente final: ${cliente}\nO que foi feito: ${(p.itens || []).map(x => x.descricao + (x.qtd !== 1 ? " × " + x.qtd : "")).join("; ")}\nTotal: ${money2(p.total)}${p.repetir_de ? "\nRepetir a invoice #" + p.repetir_de : ""}${p.recorrente ? "\nREPETIR TODO MÊS (montar recorrência no QuickBooks)" : ""}${p.anexo_path ? "\nTem anexo (foto/PDF)" : ""}\nPrazo para emitir: ${p.prazo}\n\nDetalhes: no Mac, python3 ler_invoices.py <cliente>` })
     }).catch(() => {});
   }
   function invAvisarTeste(ate) {
@@ -1392,7 +1426,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       await loadInvoices(); inv.testeAte = inv.testeAte || r.data;
       renderInv(); return;
     }
-    if (b.id === "inv-novo") { invForm = true; invMsg = ""; invItens = [{ descricao: "", qtd: 1, valor: "" }]; renderInv(); const c = $("inv-form-card"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (b.id === "inv-novo") { invAbrirForm(null); return; }
+    if (b.dataset.invRep) { const x = inv.invoices.find(z => String(z.id) === b.dataset.invRep); if (x) invAbrirForm(x); return; }
     if (b.id === "inv-fechar") { invForm = false; renderInv(); return; }
     if (b.id === "inv-add") { invItens.push({ descricao: "", qtd: 1, valor: "" }); invRefazerForm(); return; }
     if (b.dataset.invRm != null) { invItens.splice(+b.dataset.invRm, 1); invRefazerForm(); return; }
@@ -1411,27 +1446,74 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
         if (novo.nome.length < 2) return erro(T("inv_e_cli"));
         if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(novo.email)) return erro(T("inv_e_email"));
       }
-      const itens = invItens.map(x => ({ descricao: String(x.descricao).trim(), qtd: +x.qtd || 0, valor: +x.valor }));
-      if (itens.some(x => x.descricao.length < 2 || !(x.qtd > 0) || !(x.valor >= 0) || x.valor === "" || isNaN(x.valor))) return erro(T("inv_e_itens"));
-      const extra = { data: $("inv-data").value || null, venc: $("inv-venc").value, msg: $("inv-msg").value, obs: $("inv-obs").value };
+      // itens: os de "Mais detalhes", se preenchidos; senão, o pedido rápido vira 1 item (o que foi feito × valor)
+      const det = invItens.map(x => ({ descricao: String(x.descricao).trim(), qtd: +x.qtd || 0, valor: x.valor === "" ? NaN : +x.valor })).filter(x => x.descricao || !isNaN(x.valor));
+      let itens;
+      if (det.length) {
+        if (det.some(x => x.descricao.length < 2 || !(x.qtd > 0) || !(x.valor >= 0))) return erro(T("inv_e_itens"));
+        itens = det;
+      } else {
+        const txt = $("inv-q-txt").value.trim(), vs = $("inv-q-val").value.trim(), val = vs === "" ? NaN : +vs;
+        if (txt.length < 2 && !invQ.arq) return erro(T("inv_e_oque"));
+        if (!(val >= 0) && !invQ.arq) return erro(T("inv_e_valor"));
+        itens = [{ descricao: (txt.length >= 2 ? txt : T("inv_q_ver_anexo")).slice(0, 300), qtd: 1, valor: val >= 0 ? val : 0 }];
+      }
+      const extra = { data: $("inv-data").value || null, venc: $("inv-venc").value, msg: $("inv-msg").value, obs: $("inv-obs").value, rec: $("inv-q-rec").checked };
       b.disabled = true; b.textContent = T("inv_form_enviando");
-      let r; try { r = await sb.rpc("inv_pedir", { p_cliente_id: cli === "novo" ? null : cli, p_cliente_novo: novo, p_itens: itens, p_data_servico: extra.data, p_vencimento: extra.venc, p_mensagem: extra.msg, p_obs: extra.obs }); } catch (x) { r = { error: x }; }
+      // anexo (foto do orçamento, contrato, anotação): vai para a pasta de recibos do cliente
+      let anexo = null;
+      if (invQ.arq) {
+        const f = invQ.arq; let ext = (f.name.split(".").pop() || "").toLowerCase(); if (ext === "jpeg") ext = "jpg";
+        const nome = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2));
+        const path = `${folder}/recibos/invoices/${nome}.${ext}`;
+        const tipo = f.type || (ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ext === "jpg" ? "image/jpeg" : "image/heic");
+        const up = await sb.storage.from(BUCKET).upload(path, f, { upsert: false, contentType: tipo, cacheControl: "60" });
+        if (up.error) { b.disabled = false; b.textContent = T("inv_form_env"); return erro(T("inv_e_anexo")); }
+        anexo = path;
+      }
+      let r; try { r = await sb.rpc("inv_pedir", { p_cliente_id: cli === "novo" ? null : cli, p_cliente_novo: novo, p_itens: itens, p_data_servico: extra.data, p_vencimento: extra.venc, p_mensagem: extra.msg, p_obs: extra.obs,
+        p_recorrente: extra.rec, p_repetir_de: invQ.repetirDe, p_anexo: anexo }); } catch (x) { r = { error: x }; }
       if (r.error || !r.data || !r.data.length) { b.disabled = false; b.textContent = T("inv_form_env"); const m2 = String((r.error && r.error.message) || ""); return erro(T(/cliente_email/.test(m2) ? "inv_e_email" : /cliente/.test(m2) ? "inv_e_cli" : /item/.test(m2) ? "inv_e_itens" : "inv_e")); }
       const novoPed = { id: r.data[0].id, criado_em: new Date().toISOString(), cliente_id: novo ? null : cli, cliente_novo: novo, status: "novo", prazo: r.data[0].prazo,
-        total: itens.reduce((t, x) => t + Math.round(x.qtd * x.valor * 100) / 100, 0) };
+        total: itens.reduce((t, x) => t + Math.round(x.qtd * x.valor * 100) / 100, 0), recorrente: extra.rec, repetir_de: invQ.repetirDe, anexo_path: anexo, itens };
       inv.pedidos.unshift(novoPed);
       invAvisarAurea(novoPed, invClienteNome(novoPed));
-      invForm = false; invMsg = T("inv_form_ok").replace("{d}", dataLonga(novoPed.prazo));
+      invForm = false; invQ = { repetirDe: null, arq: null, detalhes: false };
+      invMsg = T("inv_form_ok").replace("{d}", dataLonga(novoPed.prazo));
       renderInv();
     }
   });
+  $("p-inv").addEventListener("change", e => {
+    if (e.target.id !== "inv-q-arq") return;
+    const f = e.target.files[0]; if (!f) return;
+    let ext = (f.name.split(".").pop() || "").toLowerCase(); if (ext === "jpeg") ext = "jpg";
+    if (!["jpg", "png", "heic", "heif", "pdf"].includes(ext)) { invQ.arq = null; $("inv-q-arqn").textContent = T("pd_e_type"); return; }
+    if (f.size > REC_MAX) { invQ.arq = null; $("inv-q-arqn").textContent = T("pd_e_big"); return; }
+    invQ.arq = f; $("inv-q-arqn").textContent = f.name;
+  });
   // Refaz só o formulário (mantendo o que já foi digitado nos outros campos)
   function invRefazerForm(erro) {
-    const guarda = ["inv-cli", "inv-n-nome", "inv-n-email", "inv-n-tel", "inv-n-end", "inv-data", "inv-venc", "inv-msg", "inv-obs"].reduce((o, id) => { const el = $(id); if (el) o[id] = el.value; return o; }, {});
+    const guarda = ["inv-cli", "inv-n-nome", "inv-n-email", "inv-n-tel", "inv-n-end", "inv-data", "inv-venc", "inv-msg", "inv-obs", "inv-q-txt", "inv-q-val"].reduce((o, id) => { const el = $(id); if (el) o[id] = el.value; return o; }, {});
+    const recOn = $("inv-q-rec") && $("inv-q-rec").checked; if ($("inv-det")) invQ.detalhes = $("inv-det").open;
     const card = $("inv-form-card"); if (!card) return;
     card.outerHTML = invFormHtml(erro);
     Object.entries(guarda).forEach(([id, v]) => { const el = $(id); if (el) el.value = v; });
     $("inv-novo-box").hidden = $("inv-cli").value !== "novo";
+    if (recOn) $("inv-q-rec").checked = true;
+  }
+  // abre o formulário; "Repetir" já vem preenchido com o cliente, a descrição e o valor da invoice
+  function invAbrirForm(rep) {
+    invForm = true; invMsg = ""; invItens = [{ descricao: "", qtd: 1, valor: "" }]; invQ = { repetirDe: rep ? rep.numero || null : null, arq: null, detalhes: false };
+    renderInv();
+    if (rep) {
+      const c = inv.clientes.find(x => x.nome === rep.cliente_nome);
+      if (c) $("inv-cli").value = c.id; else { $("inv-cli").value = "novo"; $("inv-novo-box").hidden = false; $("inv-n-nome").value = rep.cliente_nome || ""; }
+      $("inv-q-txt").value = T("inv_q_rep_txt").replace("{n}", rep.numero || "");
+      $("inv-q-val").value = rep.total != null ? rep.total : "";
+      if (rep.recorrente) $("inv-q-rec").checked = true;
+    }
+    const card = $("inv-form-card"); if (card) card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    setTimeout(() => { const f = rep ? $("inv-q-val") : $("inv-cli"); if (f) f.focus(); }, 300);
   }
 
   async function loadInd() {
