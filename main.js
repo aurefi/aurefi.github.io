@@ -4,7 +4,7 @@
 const WA_NUMBER = "13259565160";
 const WEB3FORMS_KEY = "ea8ccef1-9c21-4c7d-9a87-8e5c876378e6";  // formulário da versão em inglês
 const IG_HANDLE = "aureafinancial";
-const BEHOLD_FEED_ID = "";  // cole aqui o Feed ID do Behold para mostrar os posts do Instagram
+const BEHOLD_FEED_ID = "xbX9RvwoeUcDpH8p7Znt";  // cole aqui o Feed ID do Behold para mostrar os posts do Instagram
 const GOOGLE_TAG_ID = "";            // Google Ads (ex.: AW-123456789)
 const GOOGLE_CONVERSION_LABEL = "";  // rótulo da conversão do Google Ads (ex.: AbC-D_efG-h12_34-567)
 const GA_ID = "G-M0TRJBKRSV";                    // Google Analytics 4 (ex.: G-XXXXXXXXXX)
