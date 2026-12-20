@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>LLC ou S-Corp: quanto eu economizo? · Aurea Financial</title>
+<meta name="description" content="Compare o imposto da sua empresa como LLC comum e como S-Corp e veja se a troca compensa. Grátis, em português e inglês, sem cadastro.">
+<meta property="og:title" content="LLC ou S-Corp: quanto eu economizo? · Aurea Financial">
+<meta property="og:description" content="Compare o imposto como LLC comum e como S-Corp. Grátis e sem cadastro.">
+<meta property="og:image" content="https://aureafi.com/img/svc2.jpg">
+<meta property="og:url" content="https://aureafi.com/tools/llc-scorp/">
+<link rel="canonical" href="https://aureafi.com/tools/llc-scorp/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .fr-hero{padding:48px 0 24px}
+  .fr-hero .eyebrow{color:var(--brown);margin-bottom:12px}
+  .fr-hero h1{font-weight:800;font-size:clamp(2rem,4.2vw,3.3rem);line-height:1.06;letter-spacing:-.03em;max-width:860px}
+  .fr-hero .lead{margin-top:16px;font-size:clamp(1.05rem,1.5vw,1.2rem);color:var(--muted);max-width:700px}
+  .fr-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:32px;align-items:start;padding:24px 0 72px}
+  .fr-card{background:var(--cream-2);border-top:3px solid var(--gold);padding:28px 26px}
+  .fr-card h2{font-size:20px;font-weight:700;margin-bottom:18px}
+  .fr-campo{margin-bottom:18px}
+  .fr-campo label,.fr-campo .rot{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+  .fr-campo small{display:block;color:var(--muted);font-size:13px;margin-top:5px;line-height:1.45}
+  .fr-campo input,.fr-campo select{width:100%;font:500 17px var(--sans);padding:12px 14px;border:1px solid var(--soft);background:#fff;color:var(--ink);border-radius:0}
+  .fr-campo input:focus,.fr-campo select:focus{outline:2px solid var(--gold);outline-offset:1px}
+  .fr-dinheiro{position:relative}
+  .fr-dinheiro span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+  .fr-dinheiro input{padding-left:30px;margin:0 !important}
+  .fr-campo input,.fr-campo select{margin:0 !important}
+  .fr-anos{display:flex;gap:8px}
+  .fr-anos button{flex:1;font:600 15px var(--sans);padding:11px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+  .fr-anos button.on{background:var(--ink);color:var(--cream)}
+  .fr-res{background:var(--ink);color:var(--cream);padding:30px 28px;position:sticky;top:120px}
+  .fr-res .rot{color:var(--soft);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+  .fr-res .grande{font:800 clamp(2.4rem,5vw,3.4rem)/1.05 var(--sans);color:#E6C987;margin:8px 0 4px;letter-spacing:-.02em}
+  .fr-res .sub{color:var(--soft);font-size:15px}
+  .fr-res .vazio{color:var(--soft);font-size:16px;padding:20px 0}
+  .fr-datas{list-style:none;margin:22px 0 0;border-top:1px solid rgba(230,201,135,.25)}
+  .fr-datas li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid rgba(230,201,135,.15);font-size:16px}
+  .fr-datas li.pago{color:#8E958F;text-decoration:line-through}
+  .fr-datas b{color:#E6C987;font-weight:700;white-space:nowrap}
+  .fr-dica{margin-top:20px;background:rgba(230,201,135,.1);border-left:3px solid var(--gold);padding:14px 16px;font-size:15px;line-height:1.55}
+  .fr-dica b{color:#E6C987}
+  .fr-detalhe{margin-top:18px;font-size:14px;color:var(--soft)}
+  .fr-detalhe summary{cursor:pointer;font-weight:600;color:var(--cream)}
+  .fr-detalhe table{width:100%;margin-top:10px;border-collapse:collapse}
+  .fr-detalhe td{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .fr-detalhe td:last-child{text-align:right;white-space:nowrap}
+  .fr-acoes{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+  .fr-acoes .btn{text-align:center}
+  .fr-res .btn-line{color:var(--cream);border-color:var(--cream)}
+  .fr-res .btn-line:hover{background:var(--cream);color:var(--ink)}
+  .fr-aviso-estado{margin-top:14px;font-size:14px;color:#E6C987}
+  .fr-cta{margin-top:26px;padding-top:22px;border-top:1px solid rgba(230,201,135,.25)}
+  .fr-cta h3{font:600 22px/1.25 var(--serif);color:var(--cream);margin-bottom:6px}
+  .fr-cta p{color:var(--soft);font-size:15px}
+  .fr-legal{font-size:13px;color:var(--muted);line-height:1.55;margin-top:14px}
+  .fr-sec{padding:0 0 80px}
+  .fr-sec h2{font-weight:800;font-size:clamp(1.5rem,2.6vw,2.1rem);letter-spacing:-.02em;margin-bottom:14px}
+  .fr-sec p{color:#3E453F;max-width:760px;margin-bottom:12px}
+  .fr-sec ul{max-width:760px;margin:0 0 12px 20px;color:#3E453F}
+  @media (max-width:900px){ .fr-grid{grid-template-columns:1fr} .fr-res{position:static} }
+  .fr-comp{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}
+  .fr-comp th{font:600 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft);text-align:right;padding:0 0 8px}
+  .fr-comp th:first-child{text-align:left}
+  .fr-comp td{padding:9px 0;border-bottom:1px solid rgba(230,201,135,.15);text-align:right;white-space:nowrap}
+  .fr-comp td:first-child{text-align:left;white-space:normal;color:var(--soft)}
+  .fr-comp tr.tot td{font-weight:700;color:var(--cream);border-top:1px solid rgba(230,201,135,.4)}
+  .fr-veredito{margin-top:18px;padding:14px 16px;font-size:15px;line-height:1.55}
+  .fr-veredito.sim{background:rgba(230,201,135,.14);border-left:3px solid var(--gold)}
+  .fr-veredito.nao{background:rgba(255,255,255,.05);border-left:3px solid #8E958F}
+  .fr-trava{padding:80px 0 120px;text-align:center}
+  .fr-trava h1{font-weight:800;font-size:clamp(1.8rem,3.6vw,2.8rem);letter-spacing:-.02em}
+  .fr-trava p{color:var(--muted);margin:14px auto 26px;max-width:560px}
+</style>
+</head>
+<body data-page="ferramentas">
+
+<div id="site-header"></div>
+
+<main id="conteudo">
+  <section class="fr-hero">
+    <div class="wrap">
+      <p class="eyebrow"><a href="tools/" style="text-decoration:none"><span data-show="pt">Ferramentas grátis</span><span data-show="en">Free tools</span></a></p>
+      <h1><span data-show="pt">LLC ou S-Corp: quanto eu economizo?</span><span data-show="en">LLC or S-Corp: how much would I save?</span></h1>
+      <p class="lead"><span data-show="pt">Compare o imposto federal da sua empresa como LLC comum e como S-Corp. Coloque o lucro do ano e veja se a troca compensa, já descontando os custos extras da S-Corp.</span><span data-show="en">Compare your business's federal tax as a regular LLC and as an S-Corp. Enter your yearly profit and see if switching pays off, after the extra costs of an S-Corp.</span></p>
+    </div>
+  </section>
+
+  <div class="wrap fr-grid">
+    <form class="fr-card" id="form" onsubmit="return false">
+      <h2><span data-show="pt">Seus dados</span><span data-show="en">Your numbers</span></h2>
+
+      <div class="fr-campo">
+        <span class="rot"><span data-show="pt">Ano do imposto</span><span data-show="en">Tax year</span></span>
+        <div class="fr-anos" id="anos"></div>
+      </div>
+
+      <div class="fr-campo">
+        <label for="lucro"><span data-show="pt">Lucro da empresa no ano</span><span data-show="en">Business profit for the year</span></label>
+        <div class="fr-dinheiro"><span>$</span><input id="lucro" inputmode="numeric" autocomplete="off" placeholder="90,000"></div>
+        <small><span data-show="pt">Lucro líquido do ano, antes das suas retiradas e antes de qualquer salário seu. Cliente da Aurea: no portal, Painel → Lucro líquido.</span><span data-show="en">Net profit for the year, before your owner draws and before any salary to yourself. Aurea clients: in the portal, Dashboard → Net income.</span></small>
+      </div>
+
+      <div class="fr-campo">
+        <label for="salario"><span data-show="pt">Salário que você pagaria a si mesmo na S-Corp</span><span data-show="en">Salary you would pay yourself in the S-Corp</span></label>
+        <div class="fr-dinheiro"><span>$</span><input id="salario" inputmode="numeric" autocomplete="off"></div>
+        <small id="dicaSal"></small>
+      </div>
+
+      <div class="fr-campo">
+        <label for="custos"><span data-show="pt">Custos extras da S-Corp por ano</span><span data-show="en">Extra S-Corp costs per year</span></label>
+        <div class="fr-dinheiro"><span>$</span><input id="custos" inputmode="numeric" autocomplete="off" value="2,000"></div>
+        <small><span data-show="pt">Folha de pagamento, declaração da empresa (Form 1120-S) e taxas do estado. Estimativa típica de mercado; ajuste se souber o seu valor.</span><span data-show="en">Payroll, the business tax return (Form 1120-S) and state fees. A typical market estimate; change it if you know your number.</span></small>
+      </div>
+
+      <div class="fr-campo">
+        <label for="status"><span data-show="pt">Como você declara o imposto</span><span data-show="en">Filing status</span></label>
+        <select id="status">
+          <option value="single" data-pt="Solteiro(a)" data-en="Single">Solteiro(a)</option>
+          <option value="mfj" data-pt="Casado(a), declaração conjunta" data-en="Married filing jointly">Casado(a), declaração conjunta</option>
+          <option value="hoh" data-pt="Chefe de família (head of household)" data-en="Head of household">Chefe de família (head of household)</option>
+          <option value="mfs" data-pt="Casado(a), declaração separada" data-en="Married filing separately">Casado(a), declaração separada</option>
+        </select>
+      </div>
+
+      <p class="fr-legal"><span data-show="pt">Estimativa para fins educativos. Não é orientação fiscal. Fale com a Aurea para o seu caso.</span><span data-show="en">Estimate for educational purposes only. Not tax advice. Talk to Aurea about your situation.</span>
+        <br><span id="valoresAno"></span></p>
+    </form>
+
+    <aside class="fr-res" id="res" aria-live="polite"></aside>
+  </div>
+
+  <section class="fr-sec">
+    <div class="wrap">
+      <div data-show="pt">
+        <h2>Como a conta é feita</h2>
+        <p><b>Como LLC comum</b> (de um sócio só ou autônomo), todo o lucro paga <b>self-employment tax</b>, de 15,3%, além do imposto de renda.</p>
+        <p><b>Como S-Corp</b>, você vira funcionário da própria empresa. Só o <b>salário</b> paga os 15,3% (metade descontada do seu salário, metade paga pela empresa). O resto do lucro sai como distribuição, sem esse imposto. O imposto de renda continua sobre tudo.</p>
+        <p>Em troca, a S-Corp tem custos que a LLC comum não tem: folha de pagamento todo mês, uma declaração separada da empresa e, em alguns estados, taxas extras.</p>
+        <p><b>Sobre o salário:</b> o IRS exige um salário "razoável" para o trabalho que você faz, parecido com o que pagaria a alguém para fazer o mesmo. Salário baixo demais pode dar problema numa auditoria. A sugestão da calculadora é só um ponto de partida.</p>
+        <p>A conta usa a dedução padrão, inclui a dedução de 20% do QBI e não inclui imposto estadual, outros salários do casal nem dependentes. Na S-Corp, a dedução do QBI vale só sobre a parte que não é salário.</p>
+      </div>
+      <div data-show="en">
+        <h2>How the math works</h2>
+        <p><b>As a regular LLC</b> (single-member or self-employed), all of your profit pays the 15.3% <b>self-employment tax</b>, on top of income tax.</p>
+        <p><b>As an S-Corp</b>, you become an employee of your own business. Only your <b>salary</b> pays the 15.3% (half withheld from your pay, half paid by the business). The rest of the profit comes out as a distribution, without that tax. Income tax still applies to all of it.</p>
+        <p>In exchange, an S-Corp has costs a regular LLC doesn't: monthly payroll, a separate business tax return and, in some states, extra fees.</p>
+        <p><b>About the salary:</b> the IRS requires a "reasonable" salary for the work you do, close to what you would pay someone else to do it. A salary that is too low can be a problem in an audit. The calculator's suggestion is only a starting point.</p>
+        <p>The math uses the standard deduction and the 20% QBI deduction, and leaves out state tax, other household wages and dependents. In an S-Corp, the QBI deduction applies only to the part that isn't salary.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+
+<script>
+window.PAGE_DICT = {
+  pt: { page_title: "LLC ou S-Corp: quanto eu economizo? · Aurea Financial" },
+  en: { page_title: "LLC or S-Corp: how much would I save? · Aurea Financial" }
+};
+</script>
+<script src="main.js"></script>
+<script src="tools/taxas.js"></script>
+<script src="tools/lancamentos.js"></script>
+<script>
+(function () {
+  if (window.TOOL_TRAVADA && TOOL_TRAVADA("llc-scorp")) return;
+  const T = window.TAXAS, F = window.TAXAS_FIXAS;
+  const WA = "13259565160";
+  const $ = id => document.getElementById(id);
+  const lang = () => document.documentElement.lang === "en" ? "en" : "pt";
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  const anoHoje = +hoje.slice(0, 4);
+  const anos = Object.keys(T).map(Number).sort();
+  let ano = anos.includes(anoHoje) ? anoHoje : anos[anos.length - 1];
+  if (+hoje.slice(5, 7) === 12 && anos.includes(anoHoje + 1)) ano = anoHoje + 1;
+
+  const num = s => { const n = parseFloat(String(s || "").replace(/[^0-9.]/g, "")); return isFinite(n) ? n : 0; };
+  const usd = n => (n < 0 ? "−$" : "$") + Math.round(Math.abs(n)).toLocaleString("en-US");
+  let salarioMexido = false;
+
+  function botoesAno() {
+    $("anos").innerHTML = anos.map(a => `<button type="button" data-a="${a}" class="${a === ano ? "on" : ""}">${a}</button>`).join("");
+    $("anos").querySelectorAll("button").forEach(b => b.onclick = () => { ano = +b.dataset.a; botoesAno(); calcula(true); });
+  }
+  function formata(e) { const v = e.target.value.replace(/[^0-9]/g, ""); e.target.value = v ? (+v).toLocaleString("en-US") : ""; }
+  $("lucro").addEventListener("input", e => { formata(e); if (!salarioMexido) sugereSalario(); calcula(true); });
+  $("salario").addEventListener("input", e => { formata(e); salarioMexido = !!e.target.value; calcula(true); });
+  $("custos").addEventListener("input", e => { formata(e); calcula(true); });
+  $("status").addEventListener("change", () => calcula(true));
+
+  /* sugestão: 40% do lucro, arredondado para mil */
+  function sugereSalario() {
+    const l = num($("lucro").value);
+    $("salario").value = l ? (Math.round(l * 0.4 / 1000) * 1000).toLocaleString("en-US") : "";
+  }
+
+  function faixas(renda, lim) {
+    let t = 0;
+    for (let i = 0; i < lim.length; i++) {
+      const ini = lim[i], fim = i + 1 < lim.length ? lim[i + 1] : Infinity;
+      if (renda > ini) t += (Math.min(renda, fim) - ini) * F.taxas_faixas[i];
+    }
+    return t;
+  }
+  function ir(agi, qbiBase, st, t) {
+    const antes = Math.max(0, agi - t.standard_deduction[st]);
+    const qbi = Math.min(F.qbi * Math.max(0, qbiBase), F.qbi * antes);
+    return faixas(Math.max(0, antes - qbi), t.brackets[st]);
+  }
+
+  function llc(lucro, st, t) {
+    const base = lucro * F.se_fator;
+    const se = Math.min(base, t.ss_wage_base) * F.se_ss + base * F.se_medicare + Math.max(0, base - F.add_medicare_limite[st]) * F.add_medicare;
+    const agiOk = Math.max(0, lucro - (Math.min(base, t.ss_wage_base) * F.se_ss + base * F.se_medicare) / 2);
+    const imp = ir(agiOk, lucro - se / 2, st, t);
+    return { folha: se, ir: imp, custos: 0, total: se + imp };
+  }
+  function scorp(lucro, sal, custos, st, t) {
+    const fica = w => Math.min(w, t.ss_wage_base) * F.se_ss / 2 + w * F.se_medicare / 2;
+    const empresa = fica(sal), empregado = fica(sal) + Math.max(0, sal - F.add_medicare_limite[st]) * F.add_medicare;
+    const k1 = Math.max(0, lucro - sal - empresa - custos);
+    const imp = ir(sal + k1, k1, st, t);
+    return { folha: empresa + empregado, ir: imp, custos, total: empresa + empregado + imp + custos, k1 };
+  }
+
+  function evento(n, p) { try { if (window.gtag) gtag("event", n, p); } catch (e) {} }
+  let registrado = false;
+
+  function calcula(usuario) {
+    const l = lang(), t = T[ano];
+    $("valoresAno").textContent = (l === "en" ? "IRS values for " : "Valores do IRS de ") + ano + ".";
+    const lucro = num($("lucro").value), sal = num($("salario").value), custos = num($("custos").value), st = $("status").value;
+    const sug = Math.round(lucro * 0.4 / 1000) * 1000;
+    $("dicaSal").textContent = l === "en"
+      ? (lucro ? `Suggested starting point: about 40% of profit (${usd(sug)}). The IRS requires a reasonable salary for your role.` : "We suggest about 40% of profit. The IRS requires a reasonable salary for your role.")
+      : (lucro ? `Ponto de partida sugerido: cerca de 40% do lucro (${usd(sug)}). O IRS exige um salário razoável para a sua função.` : "Sugerimos cerca de 40% do lucro. O IRS exige um salário razoável para a sua função.");
+    const res = $("res");
+    if (!lucro) {
+      res.innerHTML = `<p class="rot">${l === "en" ? "Your comparison" : "Sua comparação"}</p><p class="vazio">${l === "en" ? "Enter your yearly profit to compare." : "Coloque o lucro do ano para comparar."}</p>`;
+      return;
+    }
+    if (sal >= lucro) {
+      res.innerHTML = `<p class="rot">${l === "en" ? "Your comparison" : "Sua comparação"}</p><p class="vazio">${l === "en" ? "The salary must be lower than the profit." : "O salário precisa ser menor que o lucro."}</p>`;
+      return;
+    }
+    const a = llc(lucro, st, t), b = scorp(lucro, sal, custos, st, t);
+    const eco = a.total - b.total;
+    const vale = eco >= 2000;
+
+    const linhas = l === "en"
+      ? [["Self-employment / payroll tax", a.folha, b.folha], ["Federal income tax", a.ir, b.ir], ["Extra S-Corp costs", 0, b.custos]]
+      : [["Self-employment tax / impostos da folha", a.folha, b.folha], ["Imposto de renda federal", a.ir, b.ir], ["Custos extras da S-Corp", 0, b.custos]];
+    const tabela = `<table class="fr-comp"><tr><th></th><th>LLC</th><th>S-Corp</th></tr>
+      ${linhas.map(([k, x, y]) => `<tr><td>${k}</td><td>${usd(x)}</td><td>${usd(y)}</td></tr>`).join("")}
+      <tr class="tot"><td>Total</td><td>${usd(a.total)}</td><td>${usd(b.total)}</td></tr></table>`;
+
+    const topo = eco > 0
+      ? `<p class="rot">${l === "en" ? "Estimated yearly savings as an S-Corp" : "Economia estimada por ano como S-Corp"}</p><p class="grande">${usd(eco)}</p>
+         <p class="sub">${l === "en" ? "after the extra S-Corp costs" : "já descontando os custos extras da S-Corp"}</p>`
+      : `<p class="rot">${l === "en" ? "Estimated yearly difference" : "Diferença estimada por ano"}</p><p class="grande">${usd(eco)}</p>
+         <p class="sub">${l === "en" ? "An S-Corp would cost you more than it saves." : "A S-Corp custaria mais do que economiza."}</p>`;
+
+    const veredito = vale
+      ? `<div class="fr-veredito sim">${l === "en" ? "<b>Worth a conversation.</b> At this profit, an S-Corp can save real money every year. The salary and timing need care, and Aurea can run the exact numbers with you." : "<b>Vale conversar com a Aurea.</b> Com esse lucro, a S-Corp pode economizar dinheiro de verdade todo ano. Salário e momento da troca precisam de cuidado, e a Aurea faz a conta exata com você."}</div>`
+      : `<div class="fr-veredito nao">${l === "en" ? "<b>Probably not worth it yet.</b> At this profit, the savings are small or disappear after the extra costs and paperwork. It's worth checking again as the business grows." : "<b>Provavelmente ainda não compensa.</b> Com esse lucro, a economia é pequena ou some depois dos custos e da burocracia extra. Vale olhar de novo quando a empresa crescer."}</div>`;
+
+    const msg = l === "en"
+      ? `Hi! I used the LLC or S-Corp calculator on Aurea's website and I'd like a free analysis for my business.`
+      : `Olá! Usei a calculadora LLC ou S-Corp no site da Aurea e quero uma análise gratuita para a minha empresa.`;
+
+    res.innerHTML = `${topo}${tabela}${veredito}
+      <p class="fr-detalhe">${l === "en" ? `S-Corp: salary ${usd(sal)}, distribution about ${usd(b.k1)}. Federal only; state tax and payroll taxes such as unemployment insurance are not included.` : `S-Corp: salário de ${usd(sal)} e distribuição de cerca de ${usd(b.k1)}. Só imposto federal; imposto estadual e encargos da folha como seguro-desemprego não estão incluídos.`}</p>
+      <div class="fr-cta">
+        <h3>${l === "en" ? "Want Aurea to look at your case?" : "Quer que a Aurea olhe o seu caso?"}</h3>
+        <p>${l === "en" ? "Book a free analysis: we check your numbers, the right salary and whether switching makes sense this year." : "Agende uma análise gratuita: a gente confere seus números, o salário certo e se a troca faz sentido neste ano."}</p>
+        <div class="fr-acoes">
+          <a class="btn btn-cream" id="waBtn" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${l === "en" ? "Talk on WhatsApp" : "Falar no WhatsApp"}</a>
+          <a class="btn btn-line" id="callBtn" href="contact.html">${l === "en" ? "Book a free call" : "Agendar ligação gratuita"}</a>
+        </div>
+      </div>`;
+    $("waBtn").onclick = () => evento("generate_lead", { method: "ferramenta_llc_scorp" });
+    $("callBtn").onclick = () => evento("generate_lead", { method: "ferramenta_llc_scorp_contato" });
+    if (usuario && !registrado) { registrado = true; evento("ferramenta_usada", { ferramenta: "llc_scorp" }); }
+  }
+
+  function traduzSelects() { const l = lang(); document.querySelectorAll("option[data-pt]").forEach(o => o.textContent = o.dataset[l]); }
+  new MutationObserver(() => { traduzSelects(); calcula(false); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  botoesAno(); traduzSelects(); calcula(false);
+})();
+</script>
+</body>
+</html>
