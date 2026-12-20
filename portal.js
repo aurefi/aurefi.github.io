@@ -1952,6 +1952,43 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       { tipo: "outro", nome: "Carpet extractor rental", categoria: "Equipment", unidade: "day", custo: 60, no_modelo: true },
       { tipo: "outro", nome: "Mileage", categoria: "Travel", unidade: "mile", custo: 0.7, no_modelo: true } ] }
   };
+
+  // Termos prontos para o autocompletar de "Meus custos" (em inglês, como saem no PDF). Nunca trazem preço: o custo é sempre o do cliente.
+  // [nome, categoria, unidade, perda %]  ·  equipe: [nome, vínculo]
+  const ORC_TERMOS = {
+    material: [
+      ["Wall paint", "Paint", "gal", 10], ["Ceiling paint", "Paint", "gal", 10], ["Trim paint (semi-gloss)", "Paint", "gal", 10], ["Exterior paint", "Paint", "gal", 10],
+      ["Primer", "Paint", "gal", 5], ["Stain", "Paint", "gal", 10], ["Caulk", "Supplies", "tube", 5], ["Painter's tape", "Supplies", "roll", 0], ["Plastic sheeting", "Supplies", "roll", 0],
+      ["Roller covers", "Supplies", "each", 0], ["Patching compound", "Supplies", "each", 0], ["Sandpaper", "Supplies", "pack", 0], ["Painting supplies", "Supplies", "job", 0],
+      ["LVP flooring", "Flooring", "sq ft", 10], ["Laminate flooring", "Flooring", "sq ft", 10], ["Hardwood flooring", "Flooring", "sq ft", 10], ["Engineered hardwood", "Flooring", "sq ft", 10],
+      ["Carpet", "Flooring", "sq ft", 10], ["Carpet pad", "Flooring", "sq ft", 5], ["Tile", "Tile", "sq ft", 10], ["Thinset mortar", "Tile", "bag", 5], ["Grout", "Tile", "bag", 5],
+      ["Underlayment", "Flooring", "sq ft", 5], ["Self-leveler", "Flooring", "bag", 5], ["Flooring adhesive", "Flooring", "gal", 5], ["Transition strips", "Trim", "each", 0],
+      ["Baseboard", "Trim", "lf", 10], ["Quarter round", "Trim", "lf", 10], ["Crown molding", "Trim", "lf", 15], ["Door casing", "Trim", "lf", 10], ["Window casing", "Trim", "lf", 10],
+      ["Pre-hung interior door", "Doors", "each", 0], ["Door hardware", "Doors", "each", 0], ["Cabinet hardware", "Cabinets", "each", 0], ["Lumber 2x4", "Lumber", "each", 10],
+      ["Plywood sheet", "Lumber", "sheet", 10], ["Nails and screws", "Supplies", "job", 0], ["Wood glue", "Supplies", "each", 0],
+      ["Drywall sheet 4x8", "Drywall", "sheet", 10], ["Drywall sheet 4x12", "Drywall", "sheet", 10], ["Joint compound", "Drywall", "bucket", 5], ["Drywall tape", "Drywall", "roll", 0],
+      ["Corner bead", "Drywall", "each", 10], ["Drywall screws", "Drywall", "box", 0],
+      ["Cleaning supplies", "Supplies", "job", 0], ["Trash bags", "Supplies", "box", 0], ["Disinfectant", "Supplies", "gal", 0], ["Microfiber cloths", "Supplies", "pack", 0], ["Floor cleaner", "Supplies", "gal", 0]
+    ],
+    equipe: [["Painter", "1099"], ["Lead painter", "1099"], ["Helper", "w2"], ["Laborer", "w2"], ["Flooring installer", "1099"], ["Tile setter", "1099"], ["Finish carpenter", "1099"],
+      ["Carpenter", "1099"], ["Drywall hanger", "1099"], ["Drywall finisher", "1099"], ["Cleaner", "w2"], ["Project manager", "w2"], ["Owner", "dono"]],
+    outro: [["Mileage", "Travel", "mile"], ["Parking", "Travel", "day"], ["Tolls", "Travel", "each"], ["Dumpster rental", "Disposal", "each"], ["Debris disposal", "Disposal", "load"],
+      ["Permit", "Permits", "each"], ["Equipment rental", "Equipment", "day"], ["Scaffolding rental", "Equipment", "day"], ["Delivery fee", "Delivery", "each"],
+      ["Subcontractor", "Subcontractor", "job"], ["Electrician (subcontractor)", "Subcontractor", "job"], ["Plumber (subcontractor)", "Subcontractor", "job"]]
+  };
+  const orcTermo = (tp, nome) => (ORC_TERMOS[tp] || []).find(x => x[0].toLowerCase() === String(nome || "").trim().toLowerCase());
+  function orcTermoAplicar() {   // escolheu um termo pronto: completa categoria, unidade, perda e tipo (só o que estiver vazio)
+    const c = orcCatLer(), x = orcTermo(c.tipo, c.nome); if (!x) return false;
+    if (c.tipo === "equipe") { if (c.vinculo === x[1]) return false; c.vinculo = x[1]; if (x[1] === "w2" && !(+c.extra_pct)) c.extra_pct = 15; }
+    else { let mudou = false;
+      if (!c.categoria) { c.categoria = x[1]; mudou = true; }
+      if (!c.unidade) { c.unidade = x[2]; mudou = true; }
+      if (c.tipo === "material" && !(+c.perda_pct) && x[3]) { c.perda_pct = x[3]; mudou = true; }
+      if (!mudou) return false; }
+    renderOrc();
+    const prox = $(c.tipo === "material" ? "orc-cf-cp" : "orc-cf-custo"); if (prox) prox.focus();
+    return true;
+  }
   const orcVinc = v => v ? T("orc_vinc_" + v) : "—";
   function orcCustosHtml() {
     const pode = orcPode(), dis = pode ? "" : " disabled", f = orcFixos();
@@ -1993,9 +2030,13 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const campo = (id, lab, inp, cls) => `<div${cls ? ` class="${cls}"` : ""}><label for="orc-cf-${id}">${lab}</label>${inp}</div>`;
     const num = (id, k, extra) => `<input id="orc-cf-${id}" type="number" min="0" step="any" value="${v(k)}"${extra || ""}>`;
     let h = `<div class="orc-cf inv-form">${orcCatErro ? `<p class="inv-err" role="alert">${orcCatErro}</p>` : ""}`;
-    h += `<div class="inv-g2">${campo("nome", tp === "equipe" ? T("orc_cf_quem") : T("orc_cf_nome"), `<input id="orc-cf-nome" maxlength="160" value="${v("nome")}" placeholder="${escH(T("orc_cf_nome_ph_" + tp))}">`)}`;
+    h += `<div class="inv-g2">${campo("nome", tp === "equipe" ? T("orc_cf_quem") : T("orc_cf_nome"), `<input id="orc-cf-nome" maxlength="160" list="orc-termos-l" autocomplete="off" value="${v("nome")}" placeholder="${escH(T("orc_cf_nome_ph_" + tp))}">`)}`;
+    const jaTem = new Set(orc.cat.filter(x => x.tipo === tp && x.id !== c.id).map(x => x.nome.toLowerCase()));
+    h += `<datalist id="orc-termos-l">${(ORC_TERMOS[tp] || []).filter(x => !jaTem.has(x[0].toLowerCase())).map(x => `<option value="${escH(x[0])}" label="${escH(tp === "equipe" ? orcVinc(x[1]) : [x[1], x[2], x[3] ? x[3] + "%" : ""].filter(Boolean).join(" · "))}"></option>`).join("")}</datalist>`;
+    const cats = [...new Set(orc.cat.filter(x => x.tipo === tp).map(x => x.categoria).concat((ORC_TERMOS[tp] || []).map(x => tp === "equipe" ? null : x[1])).filter(Boolean))].sort();
+    h += `<datalist id="orc-cats-l">${cats.map(x => `<option value="${escH(x)}"></option>`).join("")}</datalist>`;
     if (tp === "equipe") h += campo("vinc", T("orc_cf_vinc"), `<select id="orc-cf-vinc">${["w2", "1099", "dono"].map(x => `<option value="${x}"${c.vinculo === x ? " selected" : ""}>${T("orc_vinc_" + x)}</option>`).join("")}</select>`) + `</div>`;
-    else h += campo("cat", T("orc_cf_categoria"), `<input id="orc-cf-cat" maxlength="60" value="${v("categoria")}" placeholder="${escH(T("orc_cf_cat_ph_" + tp))}">`) + `</div>`;
+    else h += campo("cat", T("orc_cf_categoria"), `<input id="orc-cf-cat" maxlength="60" list="orc-cats-l" autocomplete="off" value="${v("categoria")}" placeholder="${escH(T("orc_cf_cat_ph_" + tp))}">`) + `</div>`;
     if (tp === "material") {
       h += `<div class="orc-g3">${campo("un", T("orc_cf_unid"), `<input id="orc-cf-un" maxlength="20" list="orc-unids-cf" value="${v("unidade")}" placeholder="sq ft">`)}`
         + campo("cp", T("orc_cf_compra_p"), num("cp", "compra_preco", ` step="0.01" placeholder="50.00"`))
@@ -2013,7 +2054,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     } else {
       h += `<div class="orc-g3">${campo("un", T("orc_cf_unid"), `<input id="orc-cf-un" maxlength="20" list="orc-unids-cf" value="${v("unidade")}" placeholder="job, day, mile">`)}${campo("custo", T("orc_cf_custo_u"), num("custo", "custo", ` step="0.01"`))}</div>`;
     }
-    const unids = [...new Set(orc.cat.map(x => x.unidade).concat(orc.cat.map(x => x.prod_unid)).filter(Boolean).concat(["sq ft", "lf", "each", "job", "day", "mile"]))];
+    const unids = [...new Set(orc.cat.map(x => x.unidade).concat(orc.cat.map(x => x.prod_unid)).filter(Boolean).concat(["sq ft", "lf", "each", "job", "day", "mile", "gal", "sheet", "bag", "box", "roll"]))];
     h += `<datalist id="orc-unids-cf">${unids.map(u => `<option value="${escH(u)}"></option>`).join("")}</datalist>`
       + `<p class="orc-cf-real" id="orc-cf-real">${orcCatRealTxt(c)}</p>`
       + `<div class="inv-acoes"><button type="button" class="btn btn-gold sm" id="orc-cf-salvar">${T("orc_salvar")}</button><button type="button" class="btn btn-line sm" id="orc-cf-cancelar">${T("orc_cancelar")}</button>`
@@ -2108,7 +2149,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   }
   $("p-orc").addEventListener("input", e => {
     const t = e.target;
-    if (t.id && t.id.startsWith("orc-cf-") && orcCatEd) { orcCatLive(); return; }
+    if (t.id && t.id.startsWith("orc-cf-") && orcCatEd) { if (t.id === "orc-cf-nome" && (!e.inputType || e.inputType === "insertReplacementText") && orcTermoAplicar()) return; orcCatLive(); return; }
     if (t.dataset.orcIt != null) {
       const it = orcEd.itens[+t.dataset.orcIt]; it[t.dataset.k] = t.value;
       if (t.dataset.k === "qtd" && it.por_area) { it.por_area = false; const b = document.querySelector(`[data-orc-area="${t.dataset.orcIt}"]`); if (b) { b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); } }
@@ -2118,6 +2159,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   });
   $("p-orc").addEventListener("change", async e => {
     const t = e.target;
+    if (t.id === "orc-cf-nome" && orcCatEd) { orcTermoAplicar(); return; }
     if (t.id === "orc-cf-vinc" && orcCatEd) { orcCatLer(); if (orcCatEd.vinculo === "w2" && !(+orcCatEd.extra_pct)) orcCatEd.extra_pct = 15; renderOrc(); return; }
     if (!orcEd) return;
     if (t.id === "orc-foto-in") {
