@@ -112,7 +112,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       const despesas = exp.length ? exp.reduce((a, b) => a + b, 0) : null;
       let net = g(rNet); if (net == null && inc != null && despesas != null) net = inc - despesas;
       // meses zerados (antes de o cliente começar) são ignorados
-      if ([inc, despesas, net].some(v => v != null && Math.abs(v) > 0.004)) out[k] = { receita: inc, despesas, lucro: net };
+      if ([inc, despesas, net].some(v => v != null && Math.abs(v) > 0.004)) out[k] = { receita: inc, despesas, lucro: net, cogs: g(rCogs) };
     });
     return out;
   }
@@ -1521,7 +1521,9 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
 
   // ===================== Orçamentos (estimates): ferramenta que o próprio cliente preenche =====================
   // Extra pago separado com 30 dias grátis. O PDF para o cliente final sai sempre em inglês.
-  let orc = { ativo: false, testeAte: null, testeUsado: false, lista: [], freq: [], clientes: [] };
+  let orc = { ativo: false, testeAte: null, testeUsado: false, lista: [], cat: [], mod: [], clientes: [], fixos: null };
+  // v1.1: "Meus custos" (catálogo de materiais, equipe e outros custos), modelos de obra e margem mínima pelos custos fixos
+  let orcAba = "orc", orcCatEd = null, orcCatErro = "", orcEscolhe = false, orcPausado = null, orcModNome = null, orcModDel = null;
   let orcModo = "editar", orcFotoUrl = {}, orcEnviandoFoto = false;   // "resumo" (cartão para mostrar/compartilhar) ou "editar"
   let orcView = null, orcEd = null, orcFiltro = "todos", orcMsg = "", orcErro = "", orcConfirma = false, orcInvEscolha = false;
   const ORC_TIPOS = ["material", "mao_de_obra", "subcontratado", "outro"];
@@ -1529,43 +1531,100 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   const orcValendo = () => orc.ativo && (!orc.testeAte || orc.testeAte >= hojeISO());
   const orcPode = () => orcValendo() && !somenteLeitura();
   async function loadOrc() {
-    orc = { ativo: false, testeAte: null, testeUsado: false, lista: [], freq: [], clientes: [] };
+    orc = { ativo: false, testeAte: null, testeUsado: false, lista: [], cat: [], mod: [], clientes: [], fixos: null };
+    orcAba = "orc"; orcCatEd = null; orcEscolhe = false; orcPausado = null;
     try {
       const sv = await sb.from("cliente_servicos").select("orcamentos,orcamentos_teste_ate,orcamentos_teste_em").eq("cliente_email", folder).maybeSingle();
       if (!sv.error && sv.data) { orc.ativo = !!sv.data.orcamentos; orc.testeAte = sv.data.orcamentos_teste_ate; orc.testeUsado = !!sv.data.orcamentos_teste_em; }
       if (orc.ativo) {
-        const [l, f, c] = await Promise.all([
+        const [l, f, m, c, fx] = await Promise.all([
           sb.from("orc_orcamentos").select("*").eq("cliente_email", folder).order("criado_em", { ascending: false }),
-          sb.from("orc_frequentes").select("*").eq("cliente_email", folder).order("descricao"),
-          sb.from("inv_clientes").select("id,nome,email").eq("cliente_email", folder).eq("ativo", true).order("nome")
+          sb.from("orc_catalogo").select("*").eq("cliente_email", folder).order("nome"),
+          sb.from("orc_modelos").select("*").eq("cliente_email", folder).order("nome"),
+          sb.from("inv_clientes").select("id,nome,email").eq("cliente_email", folder).eq("ativo", true).order("nome"),
+          sb.from("cliente_servicos").select("orc_fixos_pct,orc_fixos_ref").eq("cliente_email", folder).maybeSingle()
         ]);
         if (!l.error) orc.lista = l.data || [];
-        if (!f.error) orc.freq = f.data || [];
+        if (!f.error) orc.cat = f.data || [];
+        if (!m.error) orc.mod = m.data || [];
         if (!c.error) orc.clientes = c.data || [];
+        if (!fx.error && fx.data && fx.data.orc_fixos_pct != null) orc.fixos = { pct: +fx.data.orc_fixos_pct, ref: fx.data.orc_fixos_ref || "" };
       }
     } catch (e) { /* tabelas ainda não criadas */ }
     $("nav-orc").hidden = !orcTem();
   }
   // contas: o custo é do cliente; o preço ao cliente final = custo × (1 + margem). A margem do item vale no lugar da geral.
-  const r2 = v => Math.round((+v || 0) * 100) / 100;
+  const r2 = v => Math.round((+v || 0) * 100) / 100, r4 = v => Math.round((+v || 0) * 10000) / 10000;
+  const orcVazio = v => v === "" || v == null || isNaN(+v);
+  const ORC_GRUPOS = ["material", "mao_de_obra", "outro"], orcGrupo = t => t === "material" || t === "mao_de_obra" ? t : "outro";
+  const orcMargemDe = (it, o) => !orcVazio(it.margem) ? +it.margem : !orcVazio((o.margens_grupo || {})[orcGrupo(it.tipo)]) ? +o.margens_grupo[orcGrupo(it.tipo)] : +o.margem_pct || 0;
+  const orcSinal = v => (v < -0.004 ? "− " : "") + money2(v);
   function orcContas(o) {
+    const grupos = {};
     const linhas = (o.itens || []).map(it => {
-      const m = it.margem === "" || it.margem == null || isNaN(+it.margem) ? +o.margem_pct || 0 : +it.margem;
-      const preco = r2((+it.custo || 0) * (1 + m / 100)), qtd = +it.qtd || 0;
-      return { ...it, m, preco, valor: r2(qtd * preco), custoT: r2(qtd * (+it.custo || 0)) };
+      const m = orcMargemDe(it, o);
+      const preco = r2((+it.custo || 0) * (1 + m / 100)), qtd = +it.qtd || 0, valor = r2(qtd * preco), custoT = r2(qtd * (+it.custo || 0)), g = orcGrupo(it.tipo);
+      grupos[g] = grupos[g] || { custo: 0, valor: 0 }; grupos[g].custo = r2(grupos[g].custo + custoT); grupos[g].valor = r2(grupos[g].valor + valor);
+      return { ...it, m, preco, valor, custoT };
     });
     const subtotal = r2(linhas.reduce((t, x) => t + x.valor, 0)), custo = r2(linhas.reduce((t, x) => t + x.custoT, 0));
     const desconto = Math.min(r2(o.desconto), subtotal), base = r2(subtotal - desconto);
     const imposto = r2(base * (+o.imposto_pct || 0) / 100), total = r2(base + imposto);
     const lucro = r2(base - custo), margem = base > 0 ? lucro / base * 100 : 0, deposito = r2(total * (+o.deposito_pct || 0) / 100);
-    return { linhas, subtotal, custo, desconto, base, imposto, total, lucro, margem, deposito };
+    const fx = orcFixos(), fixos = fx ? r2(base * fx.pct / 100) : null, lucroReal = fx ? r2(lucro - fixos) : null;
+    return { linhas, grupos, subtotal, custo, desconto, base, imposto, total, lucro, margem, deposito, fx, fixos, lucroReal };
+  }
+  // Custos fixos da empresa em % da receita: o valor que a Aurea gravou; senão, o P&L dos últimos 12 meses (só se tiver COGS separado)
+  function orcFixos() {
+    if (orc.fixos && orc.fixos.pct != null) return orc.fixos;
+    const ks = Object.keys(data).filter(k => data[k].num && +data[k].num.receita > 0).sort().slice(-12);
+    let rc = 0, dp = 0, cg = 0, comC = 0;
+    ks.forEach(k => { const n = data[k].num; rc += +n.receita; dp += +(n.despesas || 0); if (n.cogs != null) { cg += +n.cogs; comC++; } });
+    if (ks.length < 3 || comC < 3 || cg <= 0 || rc <= 0) return null;
+    return { pct: Math.round(Math.max(0, Math.min(90, (dp - cg) / rc * 100)) * 10) / 10, ref: T("orc_fx_auto").replace("{n}", ks.length), auto: true };
+  }
+  const orcMargemMin = f => Math.ceil(f.pct / (100 - f.pct) * 1000) / 10;   // markup que empata: F / (1 − F)
+  // ---- catálogo ("Meus custos") ----
+  const orcUn = v => String(v || "").trim().toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "");
+  const orcCatReal = c => c.tipo === "material" ? r4(+c.custo * (1 + (+c.perda_pct || 0) / 100)) : c.tipo === "equipe" ? r4(+c.custo * (1 + (+c.extra_pct || 0) / 100)) : r4(c.custo);
+  function orcHorasSug(cat, o) {   // horas pela produtividade: tamanho da obra ÷ o que a pessoa faz por dia × horas do dia
+    if (!cat || cat.tipo !== "equipe" || !(+cat.prod_dia > 0) || !(+o.area > 0) || !cat.prod_unid || orcUn(cat.prod_unid) !== orcUn(o.area_unid)) return null;
+    return Math.max(0.5, Math.round(+o.area / +cat.prod_dia * (+cat.horas_dia || 8) * 2) / 2);
+  }
+  function orcItemDoCat(cat, o) {
+    const it = { cat_id: cat.id, descricao: cat.nome, detalhe: "", margem: "", por_area: false, custo: orcCatReal(cat) };
+    if (cat.tipo === "equipe") { const h = orcHorasSug(cat, o); Object.assign(it, { tipo: "mao_de_obra", unidade: "hr", qtd: h || 1, por_area: h != null }); }
+    else if (cat.tipo === "material") { const a = +o.area > 0 && orcUn(cat.unidade) === orcUn(o.area_unid); Object.assign(it, { tipo: "material", unidade: cat.unidade || "", qtd: a ? +o.area : 1, por_area: a }); }
+    else Object.assign(it, { tipo: /subcontract/i.test(cat.categoria || "") ? "subcontratado" : "outro", unidade: cat.unidade || "", qtd: 1 });
+    return it;
+  }
+  const orcItemLivre = () => ({ descricao: "", tipo: "material", qtd: 1, unidade: "", custo: "", margem: "", por_area: false });
+  function orcAreaAplicar(o) {   // itens com 📐 acompanham o tamanho da obra
+    (o.itens || []).forEach(it => {
+      if (!it.por_area) return;
+      const cat = it.cat_id && orc.cat.find(c => c.id === it.cat_id);
+      if (it.tipo === "mao_de_obra") { const h = orcHorasSug(cat, o); if (h != null) it.qtd = h; }
+      else if (+o.area > 0) it.qtd = +o.area;
+    });
+  }
+  function orcItHint(it, i, o) {
+    const cat = it.cat_id && orc.cat.find(c => c.id === it.cat_id); if (!cat) return "";
+    const un = escH(cat.tipo === "equipe" ? "h" : (cat.unidade || "un"));
+    let t = `${T("orc_h_cat")}: ${money2(cat.custo)}/${un}`;
+    if (cat.tipo === "material" && +cat.perda_pct) t += ` + ${nFmt(+cat.perda_pct)}% ${T("orc_h_perda")}`;
+    if (cat.tipo === "equipe" && +cat.extra_pct) t += ` + ${nFmt(+cat.extra_pct)}% ${T("orc_h_extra")}`;
+    if (orcCatReal(cat) !== r4(cat.custo)) t += ` = ${money2(orcCatReal(cat))}/${un}`;
+    if (Math.abs(r4(it.custo) - orcCatReal(cat)) > 0.00005) t += ` · <em>${T("orc_h_mudou")}</em>`;
+    const h = orcHorasSug(cat, o);
+    if (h != null && Math.abs(h - +it.qtd) > 0.01) t += ` · ${T("orc_h_sug").replace("{h}", nFmt(h))} <button type="button" class="orc-usar" data-orc-usar="${i}">${T("orc_usar")}</button>`;
+    return t;
   }
   const orcExpirado = o => o.status === "enviado" && o.enviado_em && new Date(o.enviado_em + "T12:00:00").getTime() + o.validade_dias * 864e5 < new Date(hojeISO() + "T12:00:00").getTime();
   const orcSt = o => orcExpirado(o) ? "expirado" : o.status;
   const orcPct = v => (Math.round(v * 10) / 10).toLocaleString(numLoc(), { maximumFractionDigits: 1 }) + "%";
   function orcNovo() {
     return { id: null, numero: null, cliente_id: null, final_nome: "", final_email: "", final_endereco: "", obra: "", status: "rascunho",
-      itens: [{ descricao: "", tipo: "material", qtd: 1, unidade: "", custo: "", margem: "" }],
+      itens: orc.cat.length ? [] : [orcItemLivre()], area: null, area_unid: "", margens_grupo: {},
       margem_pct: 20, desconto: 0, imposto_pct: 0, deposito_pct: 0, validade_dias: 30, prazo_obra: "", observacoes: "", inv_pedido_id: null, fotos: [], foto_no_pdf: false };
   }
   function renderOrc() {
@@ -1583,8 +1642,11 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     }
     let ban = "";
     if (orc.testeAte) ban = `<div class="inv-teste-ban">${T(orcValendo() ? "orc_teste_ate" : "orc_teste_fim").replace("{d}", dataLonga(orc.testeAte))}</div>`;
-    box.innerHTML = ban + (orcMsg ? `<p class="inv-ok" role="status">${orcMsg}</p>` : "") + (orcEd ? (orcModo === "resumo" && orcEd.id ? orcResumoHtml() : orcEditorHtml()) : orcListaHtml());
-    if (!orcEd) orcGrafico(); else orcFotosCarregar();
+    const abas = orcEd ? "" : `<div class="inv-tabs orc-abas"><button type="button" data-orc-aba="orc" class="${orcAba === "orc" ? "on" : ""}">${T("orc_aba_orc")}</button>`
+      + `<button type="button" data-orc-aba="custos" class="${orcAba === "custos" ? "on" : ""}">${T("orc_aba_custos")} <span>${orc.cat.length}</span></button></div>`;
+    box.innerHTML = ban + (orcMsg ? `<p class="inv-ok" role="status">${orcMsg}</p>` : "") + abas
+      + (orcEd ? (orcModo === "resumo" && orcEd.id ? orcResumoHtml() : orcEditorHtml()) : orcAba === "custos" ? orcCustosHtml() : orcEscolhe ? orcEscolheHtml() : orcListaHtml());
+    if (!orcEd && orcAba === "orc" && !orcEscolhe) orcGrafico(); else if (orcEd) orcFotosCarregar();
   }
   function orcListaHtml() {
     const pode = orcPode(), mes = hojeISO().slice(0, 7);
@@ -1634,19 +1696,27 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const nomes = [...new Set(orc.clientes.map(x => x.nome))];
     const cliOps = orc.clientes.map(x => `<option value="${x.id}"${o.cliente_id === x.id ? " selected" : ""}>${escH(x.nome)}</option>`).join("");
     const outro = !o.cliente_id;
-    const freqOps = orc.freq.map(f => `<option value="${escH(f.descricao)}"></option>`).join("");
+    const freqOps = orc.cat.map(f => `<option value="${escH(f.nome)}"></option>`).join("");
+    const mgPh = it => { const g = (o.margens_grupo || {})[orcGrupo(it.tipo)]; return String(orcVazio(g) ? o.margem_pct : g); };
     const linhas = c.linhas.map((it, i) => `<div class="orc-it">
-        <div class="orc-desc"><label>${T("inv_form_desc")}</label><input data-orc-it="${i}" data-k="descricao" list="orc-freq-l" value="${escH(it.descricao)}" maxlength="300"${dis}>
-          <input class="orc-det-in" data-orc-it="${i}" data-k="detalhe" value="${escH(it.detalhe || "")}" maxlength="120" placeholder="${escH(T("orc_det_ph"))}"${dis}></div>
+        <div class="orc-desc"><label>${T("inv_form_desc")}</label><input data-orc-it="${i}" data-k="descricao" list="orc-freq-l" value="${escH(it.descricao)}" maxlength="300"${dis}></div>
         <div><label>${T("orc_tipo")}</label><select data-orc-it="${i}" data-k="tipo"${dis}>${ORC_TIPOS.map(t => `<option value="${t}"${it.tipo === t ? " selected" : ""}>${T("orc_t_" + t)}</option>`).join("")}</select></div>
         <div><label>${T("inv_form_qtd")}</label><input data-orc-it="${i}" data-k="qtd" type="number" min="0" step="any" value="${escH(it.qtd)}"${dis}></div>
         <div><label>${T("orc_unid")}</label><input data-orc-it="${i}" data-k="unidade" maxlength="20" placeholder="${escH(T("orc_unid_ph"))}" value="${escH(it.unidade || "")}"${dis}></div>
         <div><label>${T("orc_custo")}</label><input data-orc-it="${i}" data-k="custo" type="number" min="0" step="0.01" value="${escH(it.custo)}"${dis}></div>
-        <div><label>${T("orc_margem_it")}</label><input data-orc-it="${i}" data-k="margem" type="number" step="0.1" placeholder="${escH(String(o.margem_pct))}" value="${escH(it.margem == null ? "" : it.margem)}"${dis}></div>
+        <div><label>${T("orc_margem_it")}</label><input data-orc-it="${i}" data-k="margem" type="number" step="0.1" placeholder="${escH(mgPh(it))}" value="${escH(it.margem == null ? "" : it.margem)}"${dis}></div>
         <div class="orc-vl"><label>${T("orc_preco_cli")}</label><b data-orc-vl="${i}">${money2(it.valor)}</b></div>
-        <div class="orc-btns">${pode ? `<button type="button" data-orc-fav="${i}" title="${escH(T("orc_fav"))}">☆</button><button type="button" data-orc-rm="${i}" aria-label="Remover"${o.itens.length === 1 ? " disabled" : ""}>×</button>` : ""}</div></div>`).join("");
+        <div class="orc-btns">${pode ? `<button type="button" data-orc-area="${i}" class="${it.por_area ? "on" : ""}" title="${escH(T("orc_por_area"))}" aria-pressed="${it.por_area ? "true" : "false"}">📐</button>`
+          + (it.cat_id ? "" : `<button type="button" data-orc-fav="${i}" title="${escH(T("orc_fav"))}">☆</button>`) + `<button type="button" data-orc-rm="${i}" aria-label="Remover">×</button>` : ""}</div>
+        <div class="orc-det"><input class="orc-det-in" data-orc-it="${i}" data-k="detalhe" value="${escH(it.detalhe || "")}" maxlength="120" placeholder="${escH(T("orc_det_ph"))}"${dis}>
+          <span class="orc-hint" data-orc-hint="${i}">${orcItHint(it, i, o)}</span></div></div>`).join("");
+    const pick = ["material", "equipe", "outro"].map(tp => { const l = orc.cat.filter(x => x.tipo === tp); return l.length ? `<optgroup label="${escH(T("orc_cat_" + tp))}">`
+      + l.map(x => `<option value="${x.id}">${escH(x.nome)} · ${money2(orcCatReal(x))}/${escH(tp === "equipe" ? "h" : (x.unidade || "un"))}</option>`).join("") + `</optgroup>` : ""; }).join("");
+    const unids = [...new Set(orc.cat.map(x => x.tipo === "equipe" ? x.prod_unid : x.unidade).filter(Boolean).concat(["sq ft", "lf", "room"]))];
     const acoes = !pode ? "" : `<div class="inv-acoes orc-acoes"><button type="button" class="btn btn-gold sm" id="orc-salvar">${T("orc_salvar")}</button>
-        ${o.id ? `<button type="button" class="btn btn-line sm" id="orc-cancelar">${T("orc_cancelar")}</button>` : ""}<span class="inv-hint">${T("orc_salvar_d")}</span></div>`;
+        ${o.id ? `<button type="button" class="btn btn-line sm" id="orc-cancelar">${T("orc_cancelar")}</button>` : ""}
+        ${orcModNome == null ? `<button type="button" class="btn btn-line sm" id="orc-mod-salvar">${T("orc_mod_salvar")}</button><span class="inv-hint">${T("orc_salvar_d")}</span>`
+          : `<span class="orc-mod-in"><input id="orc-mod-nome" maxlength="120" placeholder="${escH(T("orc_mod_nome_ph"))}" value="${escH(orcModNome)}"><button type="button" class="btn btn-gold sm" id="orc-mod-ok">${T("orc_mod_ok")}</button><button type="button" class="btn btn-line sm" id="orc-mod-nao">${T("inv_teste_nao")}</button></span>`}</div>`;
     return `<div class="inv-wrap orc-ed"><button type="button" class="orc-voltar" id="orc-voltar">← ${T("orc_voltar")}</button>
       <div class="orc-topo"><h2>${o.id ? T("orc_t_num").replace("{n}", o.numero) : T("orc_t_novo")}</h2><span class="inv-st orc-${st}">${T("orc_st_" + st)}</span></div>
       ${orcErro ? `<p class="inv-err" role="alert">${orcErro}</p>` : ""}
@@ -1661,14 +1731,21 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       <div class="pcard inv-card"><h2>${T("orc_s_fotos")}</h2><div class="orc-fotos">${(o.fotos || []).map((f, i) => `<div class="orc-foto"><img data-orc-foto="${escH(f)}" alt="">${pode ? `<button type="button" data-orc-foto-rm="${i}" aria-label="Remover">×</button>` : ""}</div>`).join("")}
         ${pode && (o.fotos || []).length < 3 ? `<label class="orc-foto add"><input type="file" id="orc-foto-in" accept="image/jpeg,image/png" hidden><span>${orcEnviandoFoto ? T("inv_form_enviando") : "📷 " + T("orc_foto_add")}</span></label>` : ""}</div>
         ${(o.fotos || []).length ? `<label class="orc-fpdf"><input type="checkbox" id="orc-fpdf"${o.foto_no_pdf ? " checked" : ""}${dis}> ${T("orc_foto_pdf")}</label>` : `<p class="inv-hint" style="margin:8px 0 0">${T("orc_fotos_d")}</p>`}</div>
-      <div class="pcard inv-card"><h2>${T("orc_s_itens")}</h2><p class="inv-hint" style="margin:-4px 0 12px">${T("orc_itens_d")}</p>
-        <datalist id="orc-freq-l">${freqOps}</datalist><div class="orc-itens" id="orc-itens">${linhas}</div>
-        ${pode ? `<div class="inv-acoes" style="margin-top:10px"><button type="button" class="btn btn-line sm" id="orc-add">${T("inv_form_add")}</button>${orc.freq.length ? `<span class="inv-hint">${T("orc_freq_d")}</span>` : ""}</div>` : ""}</div>
+      <div class="pcard inv-card"><h2>${T("orc_s_itens")}</h2><p class="inv-hint" style="margin:-4px 0 12px">${T("orc_itens_d2")}</p>
+        <div class="orc-area"><div><label for="orc-area">${T("orc_area")}</label><div class="orc-area-in"><input id="orc-area" type="number" min="0" step="any" value="${escH(o.area == null ? "" : o.area)}" placeholder="450"${dis}>
+          <input id="orc-area-u" list="orc-unids-l" maxlength="20" value="${escH(o.area_unid || "")}" placeholder="sq ft"${dis}></div></div><p class="inv-hint">${T("orc_area_d")}</p></div>
+        <datalist id="orc-unids-l">${unids.map(u => `<option value="${escH(u)}"></option>`).join("")}</datalist>
+        <datalist id="orc-freq-l">${freqOps}</datalist><div class="orc-itens" id="orc-itens">${linhas || `<p class="inv-vazio">${T("orc_sem_itens")}</p>`}</div>
+        ${pode ? `<div class="orc-pick">${orc.cat.length ? `<select id="orc-pick" aria-label="${escH(T("orc_pick"))}"><option value="">${T("orc_pick")}</option>${pick}</select>` : ""}
+          <button type="button" class="btn btn-line sm" id="orc-add">${T("orc_add_livre")}</button></div>
+          ${orc.cat.length ? "" : `<p class="inv-hint orc-cat-vazio">${T("orc_cat_vazio_ed")} <button type="button" class="orc-link" id="orc-ir-custos">${T("orc_ir_custos")}</button></p>`}` : ""}</div>
       <div class="orc-g2">
         <div class="pcard inv-card"><h2>${T("orc_s_margem")}</h2><div class="inv-form">
           <div class="orc-g3"><div><label for="orc-m">${T("orc_margem")}</label><input id="orc-m" type="number" step="0.1" value="${escH(o.margem_pct)}"${dis}></div>
             <div><label for="orc-desc">${T("orc_desconto")}</label><input id="orc-desc" type="number" min="0" step="0.01" value="${escH(o.desconto || "")}" placeholder="0"${dis}></div>
             <div><label for="orc-tax">${T("orc_imposto")}</label><input id="orc-tax" type="number" min="0" max="30" step="0.001" value="${escH(o.imposto_pct || "")}" placeholder="0"${dis}></div></div>
+          <div class="orc-grp"><span class="orc-grp-t">${T("orc_mg_grupo")}</span><div class="orc-g3">${ORC_GRUPOS.map(g => `<div><label for="orc-mg-${g}">${T("orc_mg_" + g)}</label><input id="orc-mg-${g}" type="number" step="0.1" placeholder="${escH(String(o.margem_pct))}" value="${escH(orcVazio((o.margens_grupo || {})[g]) ? "" : o.margens_grupo[g])}"${dis}></div>`).join("")}</div></div>
+          <div id="orc-fx">${orcFxHtml(c)}</div>
           <dl class="orc-tot" id="orc-tot">${orcTotHtml(c)}</dl></div></div>
         <div class="pcard inv-card"><h2>${T("orc_s_cond")}</h2><div class="inv-form">
           <div class="orc-g3"><div><label for="orc-val">${T("orc_validade")}</label><input id="orc-val" type="number" min="1" max="365" value="${escH(o.validade_dias)}"${dis}></div>
@@ -1748,9 +1825,17 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       + (c.imposto ? `<div><dt>${T("orc_imposto_v")}</dt><dd>${money2(c.imposto)}</dd></div>` : "")
       + `<div class="tot"><dt>${T("orc_total_cli")}</dt><dd>${money2(c.total)}</dd></div>`
       + (c.deposito ? `<div><dt>${T("orc_dep_v")}</dt><dd>${money2(c.deposito)}</dd></div>` : "")
+      + ORC_GRUPOS.filter(g => c.grupos && c.grupos[g] && Object.keys(c.grupos).length > 1).map(g => `<div class="priv sub"><dt>${T("orc_mg_" + g)}</dt><dd>${money2(c.grupos[g].custo)} → ${money2(c.grupos[g].valor)}</dd></div>`).join("")
       + `<div class="priv"><dt>${T("orc_custo_t")}</dt><dd>${money2(c.custo)}</dd></div>`
-      + `<div class="priv"><dt>${T("orc_lucro")}</dt><dd class="${c.lucro < 0 ? "neg" : ""}">${money2(c.lucro)} · ${orcPct(c.margem)}</dd></div>`
-      + `<p class="orc-priv-n">${T("orc_priv")}</p>`;
+      + `<div class="priv"><dt>${T("orc_lucro")}</dt><dd class="${c.lucro < 0 ? "neg" : ""}">${orcSinal(c.lucro)} · ${orcPct(c.margem)}</dd></div>`
+      + (c.fx && c.base > 0 ? `<div class="priv"><dt>${T("orc_fx_v").replace("{p}", orcPct(c.fx.pct))}</dt><dd>− ${money2(c.fixos)}</dd></div>`
+        + `<div class="priv"><dt>${T("orc_lucro_real")}</dt><dd class="${c.lucroReal < 0 ? "neg" : ""}">${orcSinal(c.lucroReal)} · ${orcPct(c.lucroReal / c.base * 100)}</dd></div>` : "")
+      + `<p class="orc-priv-n">${T("orc_priv")}</p>`
+      + (c.fx && c.base > 0 && c.lucroReal < 0 ? `<p class="orc-alerta" role="alert">${T("orc_fx_alerta").replace("{m}", orcPct(orcMargemMin(c.fx)))}</p>` : "");
+  }
+  function orcFxHtml(c) {
+    return c.fx ? `<p class="orc-fx">${T("orc_fx_min").replace("{m}", orcPct(orcMargemMin(c.fx))).replace("{p}", orcPct(c.fx.pct))}${c.fx.ref ? ` <small>(${escH(c.fx.ref)})</small>` : ""}</p>`
+      : `<p class="orc-fx sem">${T("orc_fx_sem")}</p>`;
   }
   // lê o editor para o objeto (sem redesenhar)
   function orcLer() {
@@ -1764,13 +1849,20 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     o.validade_dias = Math.max(1, Math.min(365, +$("orc-val").value || 30)); o.deposito_pct = Math.max(0, Math.min(100, +$("orc-dep").value || 0));
     o.prazo_obra = $("orc-prazo").value.trim(); o.observacoes = $("orc-obs").value.trim();
     if ($("orc-fpdf")) o.foto_no_pdf = $("orc-fpdf").checked;
+    o.area = $("orc-area").value === "" ? null : Math.max(0, +$("orc-area").value || 0); o.area_unid = $("orc-area-u").value.trim();
+    o.margens_grupo = {}; ORC_GRUPOS.forEach(g => { const v = $("orc-mg-" + g).value; if (v !== "" && !isNaN(+v)) o.margens_grupo[g] = +v; });
     return o;
   }
   function orcRecalc() {
     const o = orcLer(), c = orcContas(o);
-    c.linhas.forEach((x, i) => { const el = document.querySelector(`[data-orc-vl="${i}"]`); if (el) el.textContent = money2(x.valor); });
-    document.querySelectorAll('[data-orc-it][data-k="margem"]').forEach(el => el.placeholder = String(o.margem_pct));
-    $("orc-tot").innerHTML = orcTotHtml(c);
+    c.linhas.forEach((x, i) => {
+      const el = document.querySelector(`[data-orc-vl="${i}"]`); if (el) el.textContent = money2(x.valor);
+      const h = document.querySelector(`[data-orc-hint="${i}"]`); if (h) h.innerHTML = orcItHint(x, i, o);
+      const q = document.querySelector(`[data-orc-it="${i}"][data-k="qtd"]`); if (q && document.activeElement !== q && String(q.value) !== String(x.qtd)) q.value = x.qtd;
+      const g = o.margens_grupo[orcGrupo(x.tipo)], m = document.querySelector(`[data-orc-it="${i}"][data-k="margem"]`); if (m) m.placeholder = String(orcVazio(g) ? o.margem_pct : g);
+    });
+    ORC_GRUPOS.forEach(g => { const el = $("orc-mg-" + g); if (el) el.placeholder = String(o.margem_pct); });
+    $("orc-tot").innerHTML = orcTotHtml(c); $("orc-fx").innerHTML = orcFxHtml(c);
   }
   function orcRedesenha() { orcLer(); const y = window.scrollY; renderOrc(); window.scrollTo(0, y); }
   async function orcSalvar(extra) {
@@ -1779,12 +1871,14 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     if (o.final_email && !/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(o.final_email)) { orcErro = T("inv_e_email"); return false; }
     if (!o.obra) { orcErro = T("orc_e_obra"); return false; }
     const itens = o.itens.map(x => ({ descricao: String(x.descricao || "").trim().slice(0, 300), tipo: ORC_TIPOS.includes(x.tipo) ? x.tipo : "outro", qtd: +x.qtd || 0,
-      unidade: String(x.unidade || "").trim().slice(0, 20), detalhe: String(x.detalhe || "").trim().slice(0, 120) || undefined, custo: r2(x.custo), margem: x.margem === "" || x.margem == null || isNaN(+x.margem) ? null : +x.margem })).filter(x => x.descricao || x.custo);
+      unidade: String(x.unidade || "").trim().slice(0, 20), detalhe: String(x.detalhe || "").trim().slice(0, 120) || undefined, custo: r4(x.custo), margem: orcVazio(x.margem) ? null : +x.margem,
+      cat_id: x.cat_id || undefined, por_area: x.por_area ? true : undefined })).filter(x => x.descricao || x.custo);
     if (!itens.length || itens.some(x => !x.descricao || !(x.qtd > 0))) { orcErro = T("orc_e_itens"); return false; }
     const c = orcContas({ ...o, itens });
     const row = { cliente_email: folder, cliente_id: o.cliente_id, final_nome: o.final_nome, final_email: o.final_email || null, final_endereco: o.final_endereco || null,
       obra: o.obra, itens, margem_pct: o.margem_pct, desconto: c.desconto, imposto_pct: o.imposto_pct, deposito_pct: o.deposito_pct, validade_dias: o.validade_dias,
-      prazo_obra: o.prazo_obra || null, observacoes: o.observacoes || null, custo: c.custo, total: c.total, fotos: o.fotos || [], foto_no_pdf: !!o.foto_no_pdf && (o.fotos || []).length > 0, ...(extra || {}) };
+      prazo_obra: o.prazo_obra || null, observacoes: o.observacoes || null, custo: c.custo, total: c.total, fotos: o.fotos || [], foto_no_pdf: !!o.foto_no_pdf && (o.fotos || []).length > 0,
+      area: o.area > 0 ? r2(o.area) : null, area_unid: o.area_unid || null, margens_grupo: o.margens_grupo || {}, ...(extra || {}) };
     let r;
     try { r = o.id ? await sb.from("orc_orcamentos").update(row).eq("id", o.id).select().single() : await sb.from("orc_orcamentos").insert(row).select().single(); } catch (x) { r = { error: x }; }
     if (r.error || !r.data) { orcErro = T("orc_e_salvar"); return false; }
@@ -1829,6 +1923,183 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     if (!w) { orcErro = T("orc_e_popup"); renderOrc(); return; }
     w.document.open(); w.document.write(h); w.document.close();
   }
+
+  // ===================== Meus custos: catálogo de materiais, equipe e outros custos =====================
+  // Exemplos por setor (preços de referência para o cliente começar; ficam marcados "exemplo" até ele conferir e salvar)
+  const ORC_EX = {
+    piso: { area: 500, unid: "sq ft", modelo: "LVP flooring (per sq ft)", obra: "LVP flooring installation", itens: [
+      { tipo: "material", nome: "LVP flooring", categoria: "Flooring", unidade: "sq ft", custo: 2.5, perda_pct: 10, compra_preco: 50, compra_qtd: 20 },
+      { tipo: "material", nome: "Underlayment", categoria: "Flooring", unidade: "sq ft", custo: 0.45, perda_pct: 5 },
+      { tipo: "material", nome: "Baseboard / quarter round", categoria: "Trim", unidade: "lf", custo: 1.2, perda_pct: 10, no_modelo: true },
+      { tipo: "material", nome: "Transition strips", categoria: "Trim", unidade: "each", custo: 18, no_modelo: true },
+      { tipo: "equipe", nome: "Flooring installer", vinculo: "1099", custo: 35, horas_dia: 8, prod_dia: 250, prod_unid: "sq ft" },
+      { tipo: "equipe", nome: "Helper", vinculo: "w2", custo: 18, extra_pct: 15, horas_dia: 8, prod_dia: 400, prod_unid: "sq ft" },
+      { tipo: "outro", nome: "Old floor removal and disposal", categoria: "Disposal", unidade: "job", custo: 350 },
+      { tipo: "outro", nome: "Mileage", categoria: "Travel", unidade: "mile", custo: 0.7, no_modelo: true } ] },
+    carpintaria: { area: 120, unid: "lf", modelo: "Trim / baseboard (per lf)", obra: "Baseboard and trim installation", itens: [
+      { tipo: "material", nome: "MDF baseboard", categoria: "Trim", unidade: "lf", custo: 1.6, perda_pct: 10, compra_preco: 25.6, compra_qtd: 16 },
+      { tipo: "material", nome: "Caulk, nails and glue", categoria: "Supplies", unidade: "job", custo: 40 },
+      { tipo: "material", nome: "Pre-hung interior door", categoria: "Doors", unidade: "each", custo: 180, no_modelo: true },
+      { tipo: "equipe", nome: "Finish carpenter", vinculo: "1099", custo: 40, horas_dia: 8, prod_dia: 150, prod_unid: "lf" },
+      { tipo: "equipe", nome: "Helper", vinculo: "w2", custo: 18, extra_pct: 15, horas_dia: 8 },
+      { tipo: "outro", nome: "Tool rental", categoria: "Equipment", unidade: "day", custo: 75, no_modelo: true },
+      { tipo: "outro", nome: "Mileage", categoria: "Travel", unidade: "mile", custo: 0.7, no_modelo: true } ] },
+    limpeza: { area: 2000, unid: "sq ft", modelo: "House cleaning (per sq ft)", obra: "Deep cleaning", itens: [
+      { tipo: "material", nome: "Cleaning supplies", categoria: "Supplies", unidade: "job", custo: 35 },
+      { tipo: "material", nome: "Trash bags and liners", categoria: "Supplies", unidade: "job", custo: 8, no_modelo: true },
+      { tipo: "equipe", nome: "Cleaner", vinculo: "w2", custo: 16, extra_pct: 15, horas_dia: 8, prod_dia: 1200, prod_unid: "sq ft" },
+      { tipo: "equipe", nome: "Cleaner (contractor)", vinculo: "1099", custo: 20, horas_dia: 8, prod_dia: 1200, prod_unid: "sq ft", no_modelo: true },
+      { tipo: "outro", nome: "Carpet extractor rental", categoria: "Equipment", unidade: "day", custo: 60, no_modelo: true },
+      { tipo: "outro", nome: "Mileage", categoria: "Travel", unidade: "mile", custo: 0.7, no_modelo: true } ] }
+  };
+  const orcVinc = v => v ? T("orc_vinc_" + v) : "—";
+  function orcCustosHtml() {
+    const pode = orcPode(), dis = pode ? "" : " disabled", f = orcFixos();
+    const exBtns = Object.keys(ORC_EX).map(k => `<button type="button" class="btn btn-line sm" data-orc-ex="${k}"${dis}>${T("orc_ex_" + k)}</button>`).join("");
+    const badge = c => c.exemplo ? ` <span class="orc-ex-tag">${T("orc_ex_tag")}</span>` : "";
+    const edBtn = c => pode ? `<button type="button" class="inv-pdf" data-orc-cat-ed="${c.id}">${T("orc_cat_editar")}</button>` : "";
+    const secao = tp => {
+      const l = orc.cat.filter(c => c.tipo === tp), novo = orcCatEd && orcCatEd.tipo === tp && !orcCatEd.id;
+      const linha = c => {
+        if (orcCatEd && orcCatEd.id === c.id) return `<tr class="orc-cf-tr"><td colspan="9">${orcCatFormHtml()}</td></tr>`;
+        const sub = [c.categoria, tp === "equipe" ? orcVinc(c.vinculo) : "", c.fornecedor].filter(Boolean).map(escH).join(" · ");
+        const nome = `<td class="c-cli"><span class="cli">${escH(c.nome)}${badge(c)}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</td>`;
+        if (tp === "material") return `<tr>${nome}<td>${escH(c.unidade || "")}</td><td class="n">${money2(c.custo)}</td><td class="n hm">${+c.perda_pct ? nFmt(+c.perda_pct) + "%" : "—"}</td><td class="n"><b>${money2(orcCatReal(c))}</b></td><td class="hm">${dataLonga(c.atualizado_em)}</td><td class="n">${edBtn(c)}</td></tr>`;
+        if (tp === "equipe") return `<tr>${nome}<td class="n">${money2(c.custo)}/h</td><td class="n hm">${+c.extra_pct ? nFmt(+c.extra_pct) + "%" : "—"}</td><td class="n"><b>${money2(orcCatReal(c))}/h</b></td><td class="hm">${+c.prod_dia ? T("orc_prod_v").replace("{q}", nFmt(+c.prod_dia)).replace("{u}", escH(c.prod_unid || "")) : "—"}</td><td class="n">${edBtn(c)}</td></tr>`;
+        return `<tr>${nome}<td>${escH(c.unidade || "")}</td><td class="n"><b>${money2(c.custo)}</b></td><td class="hm">${dataLonga(c.atualizado_em)}</td><td class="n">${edBtn(c)}</td></tr>`;
+      };
+      const cab = tp === "material" ? [T("orc_cf_nome_c"), T("orc_unid"), T("orc_cf_custo_c"), T("orc_cf_perda_c"), T("orc_cf_real_c"), T("orc_cf_atual_c"), ""]
+        : tp === "equipe" ? [T("orc_cf_quem_c"), T("orc_cf_pago_c"), T("orc_cf_extra_c"), T("orc_cf_realh_c"), T("orc_cf_prod_c"), ""]
+        : [T("orc_cf_nome_c"), T("orc_unid"), T("orc_cf_custo_c"), T("orc_cf_atual_c"), ""];
+      const hm = tp === "material" ? [3, 5] : tp === "equipe" ? [2, 4] : [3];
+      return `<div class="pcard inv-card orc-cat"><div class="orc-cat-h"><h2>${T("orc_cat_" + tp)}</h2>${pode && !novo ? `<button type="button" class="btn btn-line sm" data-orc-cat-novo="${tp}">${T("orc_cat_add_" + tp)}</button>` : ""}</div>
+        <p class="inv-hint" style="margin:-4px 0 10px">${T("orc_cat_d_" + tp)}</p>${novo ? orcCatFormHtml() : ""}
+        ${l.length ? `<table class="inv-tab orc-cat-tab"><thead><tr>${cab.map((h, i) => `<th class="${i && i < cab.length - 1 && /custo|pago|real|perda|encargos|cost|paid|waste|burden/i.test(h) ? "n" : ""}${hm.includes(i) ? " hm" : ""}">${h}</th>`).join("")}</tr></thead><tbody>${l.map(linha).join("")}</tbody></table>`
+          : novo ? "" : `<p class="inv-vazio">${T("orc_cat_vazio_" + tp)}</p>`}</div>`;
+    };
+    const mods = orc.mod.length ? `<div class="pcard inv-card"><h2>${T("orc_mods")}</h2><p class="inv-hint" style="margin:-4px 0 10px">${T("orc_mods_d")}</p><ul class="orc-mod-l">`
+      + orc.mod.map(m => `<li><span><b>${escH(m.nome)}</b><small>${(m.dados.itens || []).length === 1 ? T("orc_1item") : T("orc_nitens").replace("{n}", (m.dados.itens || []).length)}${m.dados.area_unid ? " · " + T("orc_por_u").replace("{u}", escH(m.dados.area_unid)) : ""}</small></span>`
+        + (pode ? `<button type="button" class="inv-pdf orc-del" data-orc-mod-del="${m.id}">${orcModDel === m.id ? T("orc_del_conf") : T("orc_mod_del")}</button>` : "") + `</li>`).join("") + `</ul></div>` : "";
+    return `<div class="inv-wrap orc-custos">${orcPausado ? `<div class="inv-teste-ban orc-pausa">${T("orc_pausado")} <button type="button" class="btn btn-gold sm" id="orc-retomar">${T("orc_retomar")}</button></div>` : ""}
+      <p class="inv-hint orc-cat-intro">${T("orc_cat_intro")}</p>
+      ${orc.cat.length ? "" : `<div class="pcard inv-card orc-ex"><h2>${T("orc_ex_t")}</h2><p>${T("orc_ex_d")}</p><div class="imp-q-acts">${exBtns}</div></div>`}
+      ${orcCatErro && !orcCatEd ? `<p class="inv-err" role="alert">${orcCatErro}</p>` : ""}
+      <div class="pcard inv-card orc-fx-card"><h2>${T("orc_fx_t")}</h2>${f ? `<p>${T("orc_fx_min").replace("{m}", `<b>${orcPct(orcMargemMin(f))}</b>`).replace("{p}", orcPct(f.pct))}${f.ref ? ` <small>(${escH(f.ref)})</small>` : ""}</p><p class="inv-hint">${T("orc_fx_expl")}</p>` : `<p>${T("orc_fx_sem")}</p>`}</div>
+      ${secao("material")}${secao("equipe")}${secao("outro")}${mods}
+      ${orc.cat.length ? `<p class="inv-hint orc-ex-mais">${T("orc_ex_mais")} ${Object.keys(ORC_EX).map(k => `<button type="button" class="orc-link" data-orc-ex="${k}"${dis}>${T("orc_ex_" + k)}</button>`).join(" · ")}</p>` : ""}</div>`;
+  }
+  function orcCatFormHtml() {
+    const c = orcCatEd, tp = c.tipo, v = k => escH(c[k] == null ? "" : c[k]);
+    const campo = (id, lab, inp, cls) => `<div${cls ? ` class="${cls}"` : ""}><label for="orc-cf-${id}">${lab}</label>${inp}</div>`;
+    const num = (id, k, extra) => `<input id="orc-cf-${id}" type="number" min="0" step="any" value="${v(k)}"${extra || ""}>`;
+    let h = `<div class="orc-cf inv-form">${orcCatErro ? `<p class="inv-err" role="alert">${orcCatErro}</p>` : ""}`;
+    h += `<div class="inv-g2">${campo("nome", tp === "equipe" ? T("orc_cf_quem") : T("orc_cf_nome"), `<input id="orc-cf-nome" maxlength="160" value="${v("nome")}" placeholder="${escH(T("orc_cf_nome_ph_" + tp))}">`)}`;
+    if (tp === "equipe") h += campo("vinc", T("orc_cf_vinc"), `<select id="orc-cf-vinc">${["w2", "1099", "dono"].map(x => `<option value="${x}"${c.vinculo === x ? " selected" : ""}>${T("orc_vinc_" + x)}</option>`).join("")}</select>`) + `</div>`;
+    else h += campo("cat", T("orc_cf_categoria"), `<input id="orc-cf-cat" maxlength="60" value="${v("categoria")}" placeholder="${escH(T("orc_cf_cat_ph_" + tp))}">`) + `</div>`;
+    if (tp === "material") {
+      h += `<div class="orc-g3">${campo("un", T("orc_cf_unid"), `<input id="orc-cf-un" maxlength="20" list="orc-unids-cf" value="${v("unidade")}" placeholder="sq ft">`)}`
+        + campo("cp", T("orc_cf_compra_p"), num("cp", "compra_preco", ` step="0.01" placeholder="50.00"`))
+        + campo("cq", T("orc_cf_compra_q"), num("cq", "compra_qtd", ` placeholder="20"`)) + `</div>`
+        + `<div class="orc-g3">${campo("custo", T("orc_cf_custo_u"), num("custo", "custo", ` step="0.0001"`))}`
+        + campo("perda", T("orc_cf_perda"), num("perda", "perda_pct", ` max="100" step="0.5" placeholder="0"`))
+        + campo("forn", T("orc_cf_forn"), `<input id="orc-cf-forn" maxlength="80" value="${v("fornecedor")}" placeholder="Home Depot">`) + `</div>`;
+    } else if (tp === "equipe") {
+      h += `<div class="orc-g3">${campo("custo", T(c.vinculo === "dono" ? "orc_cf_hora_dono" : "orc_cf_hora"), num("custo", "custo", ` step="0.01"`))}`
+        + campo("dia", T("orc_cf_dia"), `<input id="orc-cf-dia" type="number" min="0" step="0.01" placeholder="${escH(T("orc_opcional"))}">`)
+        + campo("hd", T("orc_cf_horas_dia"), num("hd", "horas_dia", ` max="24" step="0.5" placeholder="8"`)) + `</div>`
+        + (c.vinculo === "w2" ? `<div class="orc-g3">${campo("extra", T("orc_cf_extra"), num("extra", "extra_pct", ` max="200" step="0.5"`))}<p class="inv-hint orc-cf-span2">${T("orc_cf_extra_d")}</p></div>` : "")
+        + (c.vinculo === "dono" ? `<p class="inv-hint">${T("orc_cf_dono_d")}</p>` : "")
+        + `<div class="orc-g3">${campo("prod", T("orc_cf_prod"), num("prod", "prod_dia", ` placeholder="${escH(T("orc_opcional"))}"`))}${campo("pu", T("orc_cf_prod_u"), `<input id="orc-cf-pu" maxlength="20" list="orc-unids-cf" value="${v("prod_unid")}" placeholder="sq ft">`)}<p class="inv-hint">${T("orc_cf_prod_d")}</p></div>`;
+    } else {
+      h += `<div class="orc-g3">${campo("un", T("orc_cf_unid"), `<input id="orc-cf-un" maxlength="20" list="orc-unids-cf" value="${v("unidade")}" placeholder="job, day, mile">`)}${campo("custo", T("orc_cf_custo_u"), num("custo", "custo", ` step="0.01"`))}</div>`;
+    }
+    const unids = [...new Set(orc.cat.map(x => x.unidade).concat(orc.cat.map(x => x.prod_unid)).filter(Boolean).concat(["sq ft", "lf", "each", "job", "day", "mile"]))];
+    h += `<datalist id="orc-unids-cf">${unids.map(u => `<option value="${escH(u)}"></option>`).join("")}</datalist>`
+      + `<p class="orc-cf-real" id="orc-cf-real">${orcCatRealTxt(c)}</p>`
+      + `<div class="inv-acoes"><button type="button" class="btn btn-gold sm" id="orc-cf-salvar">${T("orc_salvar")}</button><button type="button" class="btn btn-line sm" id="orc-cf-cancelar">${T("orc_cancelar")}</button>`
+      + (c.id ? `<button type="button" class="btn btn-line sm orc-del" id="orc-cf-del">${c._conf ? T("orc_del_conf") : T("orc_cf_del")}</button>` : "") + `</div></div>`;
+    return h;
+  }
+  function orcCatRealTxt(c) {
+    if (!(+c.custo > 0)) return "";
+    if (c.tipo === "material") return T("orc_cf_real_m").replace("{v}", money2(orcCatReal(c))).replace("{u}", escH(c.unidade || "un"));
+    if (c.tipo === "equipe") { let t = T("orc_cf_real_e").replace("{v}", money2(orcCatReal(c)));
+      if (+c.prod_dia > 0) t += " · " + T("orc_cf_real_d").replace("{v}", money2(orcCatReal(c) * (+c.horas_dia || 8))).replace("{q}", nFmt(+c.prod_dia)).replace("{u}", escH(c.prod_unid || "")).replace("{c}", money2(orcCatReal(c) * (+c.horas_dia || 8) / +c.prod_dia));
+      return t; }
+    return "";
+  }
+  function orcCatLer() {
+    const c = orcCatEd, val = id => $("orc-cf-" + id) ? $("orc-cf-" + id).value.trim() : null, nm = id => { const x = val(id); return x === "" || x == null || isNaN(+x) ? null : +x; };
+    c.nome = val("nome") || "";
+    if (c.tipo === "equipe") { c.vinculo = val("vinc") || c.vinculo; c.horas_dia = nm("hd"); c.prod_dia = nm("prod"); c.prod_unid = val("pu") || null; c.extra_pct = c.vinculo === "w2" ? (nm("extra") || 0) : 0; c.unidade = "hr";
+      const dia = nm("dia"); c.custo = dia != null && dia > 0 ? r4(dia / (c.horas_dia || 8)) : nm("custo"); }
+    else { c.categoria = val("cat") || null; c.unidade = val("un") || null; c.custo = nm("custo"); }
+    if (c.tipo === "material") { c.compra_preco = nm("cp"); c.compra_qtd = nm("cq"); c.perda_pct = nm("perda") || 0; c.fornecedor = val("forn") || null;
+      if (c.compra_preco != null && c.compra_qtd > 0) c.custo = r4(c.compra_preco / c.compra_qtd); }
+    return c;
+  }
+  function orcCatLive() {
+    const c = orcCatLer();
+    if (c.tipo === "material" && c.compra_preco != null && c.compra_qtd > 0 && document.activeElement !== $("orc-cf-custo")) $("orc-cf-custo").value = c.custo;
+    if (c.tipo === "equipe" && $("orc-cf-dia").value !== "" && document.activeElement !== $("orc-cf-custo")) $("orc-cf-custo").value = c.custo == null ? "" : c.custo;
+    $("orc-cf-real").innerHTML = orcCatRealTxt(c);
+  }
+  async function orcCatSalvar() {
+    const c = orcCatLer(); orcCatErro = "";
+    if (!c.nome) { orcCatErro = T("orc_cf_e_nome"); return false; }
+    if (!(c.custo > 0)) { orcCatErro = T("orc_cf_e_custo"); return false; }
+    const row = { cliente_email: folder, tipo: c.tipo, nome: c.nome.slice(0, 160), categoria: c.categoria || null, unidade: c.unidade || null, custo: r4(c.custo),
+      perda_pct: Math.min(100, Math.max(0, +c.perda_pct || 0)), compra_preco: c.compra_preco, compra_qtd: c.compra_qtd > 0 ? c.compra_qtd : null, fornecedor: c.fornecedor || null,
+      vinculo: c.tipo === "equipe" ? c.vinculo || "1099" : null, extra_pct: Math.min(200, Math.max(0, +c.extra_pct || 0)), horas_dia: c.horas_dia > 0 ? Math.min(24, c.horas_dia) : null,
+      prod_dia: c.prod_dia > 0 ? c.prod_dia : null, prod_unid: c.prod_dia > 0 ? (c.prod_unid || null) : null, exemplo: false, atualizado_em: hojeISO() };
+    let r; try { r = c.id ? await sb.from("orc_catalogo").update(row).eq("id", c.id).select().single() : await sb.from("orc_catalogo").insert(row).select().single(); } catch (x) { r = { error: x }; }
+    if (r.error || !r.data) { orcCatErro = T("orc_e_salvar"); return false; }
+    const i = orc.cat.findIndex(x => x.id === r.data.id); if (i >= 0) orc.cat[i] = r.data; else orc.cat.push(r.data);
+    orc.cat.sort((a, b) => a.nome.localeCompare(b.nome));
+    return true;
+  }
+  async function orcExemplo(k) {   // coloca os exemplos do setor no catálogo (sem repetir nomes) + um modelo de obra
+    const ex = ORC_EX[k], tem = new Set(orc.cat.map(c => c.tipo + "|" + c.nome.toLowerCase()));
+    const rows = ex.itens.filter(x => !tem.has(x.tipo + "|" + x.nome.toLowerCase())).map(x => { const { no_modelo, ...r } = x;
+      return { cliente_email: folder, categoria: null, unidade: x.tipo === "equipe" ? "hr" : null, perda_pct: 0, extra_pct: 0, ...r, exemplo: true, atualizado_em: hojeISO() }; });
+    if (rows.length) { const r = await sb.from("orc_catalogo").insert(rows).select(); if (r.error) { orcCatErro = T("orc_e_salvar"); return; } orc.cat.push(...(r.data || [])); }
+    orc.cat.sort((a, b) => a.nome.localeCompare(b.nome));
+    if (!orc.mod.some(m => m.nome === ex.modelo)) {
+      const o = { area: ex.area, area_unid: ex.unid };
+      const itens = ex.itens.filter(x => !x.no_modelo).map(x => orc.cat.find(c => c.tipo === x.tipo && c.nome.toLowerCase() === x.nome.toLowerCase())).filter(Boolean).map(c => orcItemDoCat(c, o));
+      const dados = { obra: ex.obra, area: ex.area, area_unid: ex.unid, itens, margem_pct: 25, margens_grupo: {}, deposito_pct: 30, validade_dias: 30, imposto_pct: 0, prazo_obra: "", observacoes: "" };
+      const r = await sb.from("orc_modelos").insert({ cliente_email: folder, nome: ex.modelo, dados }).select().single();
+      if (!r.error && r.data) orc.mod.push(r.data);
+    }
+    orcMsg = T("orc_ex_ok");
+  }
+  function orcEscolheHtml() {
+    return `<div class="inv-wrap"><div class="pcard inv-card"><h2>${T("orc_mod_escolha")}</h2><div class="orc-mods">
+      <button type="button" class="orc-mod-b" data-orc-mod-usar=""><span>📄</span><b>${T("orc_mod_zero")}</b><small>${T("orc_mod_zero_d")}</small></button>`
+      + orc.mod.map(m => `<button type="button" class="orc-mod-b" data-orc-mod-usar="${m.id}"><span>📐</span><b>${escH(m.nome)}</b><small>${(m.dados.itens || []).length === 1 ? T("orc_1item") : T("orc_nitens").replace("{n}", (m.dados.itens || []).length)}${m.dados.area_unid ? " · " + T("orc_por_u").replace("{u}", escH(m.dados.area_unid)) : ""}</small></button>`).join("")
+      + `</div><button type="button" class="orc-voltar" id="orc-mod-voltar">← ${T("orc_voltar")}</button></div></div>`;
+  }
+  async function orcModeloSalvar(nome) {
+    const o = orcLer(); orcErro = "";
+    if (!nome) { orcErro = T("orc_mod_e_nome"); return false; }
+    const dados = { obra: o.obra, area: o.area, area_unid: o.area_unid, margem_pct: o.margem_pct, margens_grupo: o.margens_grupo || {}, desconto: 0, imposto_pct: o.imposto_pct,
+      deposito_pct: o.deposito_pct, validade_dias: o.validade_dias, prazo_obra: o.prazo_obra, observacoes: o.observacoes,
+      itens: o.itens.filter(x => x.descricao).map(x => ({ cat_id: x.cat_id, descricao: x.descricao, detalhe: x.detalhe || "", tipo: x.tipo, qtd: +x.qtd || 1, unidade: x.unidade || "", custo: r4(x.custo), margem: orcVazio(x.margem) ? "" : +x.margem, por_area: !!x.por_area })) };
+    if (!dados.itens.length) { orcErro = T("orc_e_itens"); return false; }
+    const ex = orc.mod.find(m => m.nome.toLowerCase() === nome.toLowerCase());
+    let r; try { r = ex ? await sb.from("orc_modelos").update({ dados }).eq("id", ex.id).select().single() : await sb.from("orc_modelos").insert({ cliente_email: folder, nome: nome.slice(0, 120), dados }).select().single(); } catch (x) { r = { error: x }; }
+    if (r.error || !r.data) { orcErro = T("orc_e_salvar"); return false; }
+    if (ex) Object.assign(ex, r.data); else orc.mod.push(r.data);
+    return true;
+  }
+  function orcDoModelo(m) {   // novo orçamento a partir do modelo; o custo vem do catálogo de hoje
+    const d = m.dados || {}, n = orcNovo();
+    const o = { ...n, obra: d.obra || "", area: d.area == null ? null : d.area, area_unid: d.area_unid || "", margem_pct: d.margem_pct == null ? n.margem_pct : d.margem_pct,
+      margens_grupo: { ...(d.margens_grupo || {}) }, imposto_pct: d.imposto_pct || 0, deposito_pct: d.deposito_pct || 0, validade_dias: d.validade_dias || 30, prazo_obra: d.prazo_obra || "", observacoes: d.observacoes || "" };
+    o.itens = (d.itens || []).map(x => { const cat = x.cat_id && orc.cat.find(c => c.id === x.cat_id); return { ...x, custo: cat ? orcCatReal(cat) : x.custo }; });
+    orcAreaAplicar(o);
+    return o;
+  }
   function orcAvisar(assunto, msg) {
     const chave = (typeof WEB3FORMS_KEY !== "undefined") ? WEB3FORMS_KEY : ""; if (!chave) return;
     const nome = perfil.nome || folder;
@@ -1837,11 +2108,18 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   }
   $("p-orc").addEventListener("input", e => {
     const t = e.target;
-    if (t.dataset.orcIt != null) { orcEd.itens[+t.dataset.orcIt][t.dataset.k] = t.value; }
-    if (orcEd && (t.dataset.orcIt != null || ["orc-m", "orc-desc", "orc-tax", "orc-dep"].includes(t.id))) orcRecalc();
+    if (t.id && t.id.startsWith("orc-cf-") && orcCatEd) { orcCatLive(); return; }
+    if (t.dataset.orcIt != null) {
+      const it = orcEd.itens[+t.dataset.orcIt]; it[t.dataset.k] = t.value;
+      if (t.dataset.k === "qtd" && it.por_area) { it.por_area = false; const b = document.querySelector(`[data-orc-area="${t.dataset.orcIt}"]`); if (b) { b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); } }
+    }
+    if (orcEd && (t.id === "orc-area" || t.id === "orc-area-u")) { orcLer(); orcAreaAplicar(orcEd); }
+    if (orcEd && (t.dataset.orcIt != null || ["orc-m", "orc-desc", "orc-tax", "orc-dep", "orc-area", "orc-area-u"].includes(t.id) || (t.id || "").startsWith("orc-mg-"))) orcRecalc();
   });
   $("p-orc").addEventListener("change", async e => {
-    const t = e.target; if (!orcEd) return;
+    const t = e.target;
+    if (t.id === "orc-cf-vinc" && orcCatEd) { orcCatLer(); if (orcCatEd.vinculo === "w2" && !(+orcCatEd.extra_pct)) orcCatEd.extra_pct = 15; renderOrc(); return; }
+    if (!orcEd) return;
     if (t.id === "orc-foto-in") {
       const f = t.files[0]; if (!f || !orcPode()) return;
       if (!/^image\/(jpeg|png)$/.test(f.type) && !/\.(jpe?g|png)$/i.test(f.name)) { orcErro = T("orc_e_foto"); orcRedesenha(); return; }
@@ -1854,16 +2132,22 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       orcRedesenha(); return;
     }
     if (t.id === "orc-cli") { $("orc-outro").hidden = !!t.value; return; }
-    if (t.dataset.orcIt != null && t.dataset.k === "descricao") {   // escolheu um item frequente: completa tipo, unidade e custo
-      const f = orc.freq.find(x => x.descricao === t.value.trim()), it = orcEd.itens[+t.dataset.orcIt];
-      if (f && (it.custo === "" || it.custo == null || +it.custo === 0)) { it.tipo = f.tipo; it.unidade = f.unidade || ""; it.custo = +f.preco; orcRedesenha(); }
+    if (t.id === "orc-pick") {   // escolheu do catálogo: entra com o custo real e a quantidade sugerida
+      const cat = orc.cat.find(c => c.id === t.value); if (!cat) return;
+      orcLer(); orcEd.itens.push(orcItemDoCat(cat, orcEd)); orcRedesenha();
+      const l = document.querySelectorAll('[data-k="qtd"]'); if (l.length) l[l.length - 1].focus(); return;
+    }
+    if (t.dataset.orcIt != null && t.dataset.k === "descricao") {   // digitou o nome de um item do catálogo: completa tudo
+      const cat = orc.cat.find(x => x.nome.toLowerCase() === t.value.trim().toLowerCase()), i = +t.dataset.orcIt, it = orcEd.itens[i];
+      if (cat && !it.cat_id && (it.custo === "" || it.custo == null || +it.custo === 0)) { orcLer(); orcEd.itens[i] = { ...orcItemDoCat(cat, orcEd), detalhe: it.detalhe || "" }; orcRedesenha(); }
     }
   });
   $("p-orc").addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.orcF) { orcFiltro = b.dataset.orcF; renderOrc(); return; }
+    if (b.dataset.orcAba) { orcAba = b.dataset.orcAba; orcEscolhe = false; orcCatEd = null; orcCatErro = ""; orcMsg = ""; renderOrc(); return; }
     if (b.dataset.orcAbrir) { const o = orc.lista.find(x => x.id === b.dataset.orcAbrir); orcEd = { ...o, fotos: o.fotos || [], itens: (o.itens || []).map(x => ({ ...x, margem: x.margem == null ? "" : x.margem })) }; orcModo = "resumo"; orcMsg = orcErro = ""; orcInvEscolha = false; renderOrc(); window.scrollTo({ top: 0 }); return; }
-    if (b.id === "orc-voltar") { orcEd = null; orcMsg = orcErro = ""; renderOrc(); window.scrollTo({ top: 0 }); return; }
+    if (b.id === "orc-voltar") { orcEd = null; orcModNome = null; orcMsg = orcErro = ""; renderOrc(); window.scrollTo({ top: 0 }); return; }
     if (b.id === "orc-teste-nao") { orcConfirma = false; orcErro = ""; renderOrc(); return; }
     if (b.id === "orc-pdf") { orcPdf(); return; }
     if (b.id === "orc-share") {
@@ -1882,20 +2166,56 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       await loadOrc(); orc.testeAte = orc.testeAte || r.data; orcMsg = T("orc_teste_feito").replace("{d}", dataLonga(r.data)); renderOrc(); return;
     }
     if (!orcValendo()) return;
-    if (b.id === "orc-novo") { orcModo = "editar"; orcEd = orcNovo(); orcMsg = orcErro = ""; renderOrc(); window.scrollTo({ top: 0 }); setTimeout(() => $("orc-cli") && $("orc-cli").focus(), 200); return; }
+    if (b.id === "orc-novo" && orc.mod.length && !orcEscolhe) { orcEscolhe = true; orcMsg = orcErro = ""; renderOrc(); window.scrollTo({ top: 0 }); return; }
+    if (b.id === "orc-novo" || b.dataset.orcModUsar != null) {
+      const m = b.dataset.orcModUsar && orc.mod.find(x => x.id === b.dataset.orcModUsar);
+      orcModo = "editar"; orcEd = m ? orcDoModelo(m) : orcNovo(); orcEscolhe = false; orcAba = "orc"; orcModNome = null; orcMsg = orcErro = ""; renderOrc(); window.scrollTo({ top: 0 });
+      setTimeout(() => $(m ? "orc-area" : "orc-cli") && $(m ? "orc-area" : "orc-cli").focus(), 200); return;
+    }
+    if (b.id === "orc-mod-voltar") { orcEscolhe = false; renderOrc(); return; }
+    if (b.id === "orc-retomar") { orcEd = orcPausado; orcPausado = null; orcAba = "orc"; orcCatEd = null; orcEd.itens.forEach(it => { if (it.cat_id && !orc.cat.some(c => c.id === it.cat_id)) delete it.cat_id; }); renderOrc(); window.scrollTo({ top: 0 }); return; }
+    if (b.dataset.orcEx) { b.disabled = true; orcCatErro = ""; await orcExemplo(b.dataset.orcEx); renderOrc(); return; }
+    if (b.dataset.orcCatNovo) { orcCatEd = { tipo: b.dataset.orcCatNovo, nome: "", vinculo: b.dataset.orcCatNovo === "equipe" ? "1099" : null, perda_pct: 0, extra_pct: 0, horas_dia: 8 }; orcCatErro = ""; renderOrc(); setTimeout(() => $("orc-cf-nome") && $("orc-cf-nome").focus(), 50); return; }
+    if (b.dataset.orcCatEd) { const c = orc.cat.find(x => x.id === b.dataset.orcCatEd); orcCatEd = { ...c }; orcCatErro = ""; renderOrc(); return; }
+    if (b.id === "orc-cf-cancelar") { orcCatEd = null; orcCatErro = ""; renderOrc(); return; }
+    if (b.id === "orc-cf-salvar") { b.disabled = true; const ok = await orcCatSalvar(); if (ok) { orcMsg = T("orc_cf_ok"); orcCatEd = null; } renderOrc(); return; }
+    if (b.id === "orc-cf-del") {
+      if (!orcCatEd._conf) { orcCatLer(); orcCatEd._conf = true; renderOrc(); return; }
+      const r = await sb.from("orc_catalogo").delete().eq("id", orcCatEd.id);
+      if (!r.error) { orc.cat = orc.cat.filter(x => x.id !== orcCatEd.id); orcCatEd = null; orcMsg = T("orc_cf_del_ok"); } else orcCatErro = T("orc_e_salvar");
+      renderOrc(); return;
+    }
+    if (b.dataset.orcModDel) {
+      if (orcModDel !== b.dataset.orcModDel) { orcModDel = b.dataset.orcModDel; renderOrc(); return; }
+      const r = await sb.from("orc_modelos").delete().eq("id", orcModDel);
+      if (!r.error) { orc.mod = orc.mod.filter(x => x.id !== orcModDel); orcMsg = T("orc_mod_del_ok"); }
+      orcModDel = null; renderOrc(); return;
+    }
     if (!orcEd) return;
+    if (b.id === "orc-ir-custos") { orcLer(); orcPausado = orcEd; orcEd = null; orcAba = "custos"; renderOrc(); window.scrollTo({ top: 0 }); return; }
+    if (b.dataset.orcUsar != null) { orcLer(); const it = orcEd.itens[+b.dataset.orcUsar], h = orcHorasSug(orc.cat.find(c => c.id === it.cat_id), orcEd); if (h != null) { it.qtd = h; it.por_area = true; } orcRedesenha(); return; }
+    if (b.dataset.orcArea != null) {
+      orcLer(); const it = orcEd.itens[+b.dataset.orcArea]; it.por_area = !it.por_area;
+      if (it.por_area && !(+orcEd.area > 0)) orcErro = T("orc_area_falta"); else { orcErro = ""; orcAreaAplicar(orcEd); }
+      orcRedesenha(); return;
+    }
+    if (b.id === "orc-mod-salvar") { orcLer(); orcModNome = orcEd.obra || ""; orcRedesenha(); setTimeout(() => $("orc-mod-nome") && $("orc-mod-nome").focus(), 50); return; }
+    if (b.id === "orc-mod-nao") { orcLer(); orcModNome = null; orcRedesenha(); return; }
+    if (b.id === "orc-mod-ok") { const nome = $("orc-mod-nome").value.trim(); b.disabled = true; const ok = await orcModeloSalvar(nome); if (ok) { orcModNome = null; orcMsg = T("orc_mod_ok_msg").replace("{n}", nome); } else orcModNome = nome; orcRedesenha(); return; }
     if (b.id === "orc-editar") { orcModo = "editar"; orcMsg = orcErro = ""; renderOrc(); window.scrollTo({ top: 0 }); return; }
     if (b.id === "orc-cancelar") { const o = orc.lista.find(x => x.id === orcEd.id); orcEd = { ...o, fotos: o.fotos || [], itens: (o.itens || []).map(x => ({ ...x, margem: x.margem == null ? "" : x.margem })) }; orcModo = "resumo"; orcErro = ""; renderOrc(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.orcFotoRm != null) { orcLer(); orcEd.fotos.splice(+b.dataset.orcFotoRm, 1); if (!orcEd.fotos.length) orcEd.foto_no_pdf = false; orcRedesenha(); return; }
-    if (b.id === "orc-add") { orcLer(); orcEd.itens.push({ descricao: "", tipo: "material", qtd: 1, unidade: "", custo: "", margem: "" }); orcRedesenha(); const l = document.querySelectorAll('[data-k="descricao"]'); l[l.length - 1].focus(); return; }
+    if (b.id === "orc-add") { orcLer(); orcEd.itens.push(orcItemLivre()); orcRedesenha(); const l = document.querySelectorAll('[data-k="descricao"]'); l[l.length - 1].focus(); return; }
     if (b.dataset.orcRm != null) { orcLer(); orcEd.itens.splice(+b.dataset.orcRm, 1); orcRedesenha(); return; }
-    if (b.dataset.orcFav != null) {   // guarda o item nos frequentes
-      const it = orcEd.itens[+b.dataset.orcFav], d = String(it.descricao || "").trim(); if (!d) return;
-      const row = { cliente_email: folder, descricao: d.slice(0, 300), tipo: it.tipo || "outro", unidade: String(it.unidade || "").slice(0, 20) || null, preco: r2(it.custo) };
-      const ex = orc.freq.find(x => x.descricao === d);
-      const r = ex ? await sb.from("orc_frequentes").update(row).eq("id", ex.id).select().single() : await sb.from("orc_frequentes").insert(row).select().single();
-      if (!r.error && r.data) { if (ex) Object.assign(ex, r.data); else orc.freq.push(r.data); b.textContent = "★"; b.classList.add("on"); b.title = T("orc_fav_ok"); }
-      return;
+    if (b.dataset.orcFav != null) {   // item livre → entra no catálogo ("Meus custos")
+      orcLer(); const it = orcEd.itens[+b.dataset.orcFav], d = String(it.descricao || "").trim(); if (!d || !(+it.custo > 0)) { orcErro = T("orc_fav_e"); orcRedesenha(); return; }
+      const tp = it.tipo === "material" ? "material" : it.tipo === "mao_de_obra" ? "equipe" : "outro";
+      const row = { cliente_email: folder, tipo: tp, nome: d.slice(0, 160), unidade: tp === "equipe" ? "hr" : (String(it.unidade || "").slice(0, 20) || null), custo: r4(it.custo),
+        categoria: it.tipo === "subcontratado" ? "Subcontractor" : null, vinculo: tp === "equipe" ? "1099" : null, atualizado_em: hojeISO() };
+      const ex = orc.cat.find(x => x.tipo === tp && x.nome.toLowerCase() === d.toLowerCase());
+      const r = ex ? await sb.from("orc_catalogo").update({ custo: row.custo, atualizado_em: row.atualizado_em }).eq("id", ex.id).select().single() : await sb.from("orc_catalogo").insert(row).select().single();
+      if (!r.error && r.data) { if (ex) Object.assign(ex, r.data); else orc.cat.push(r.data); it.cat_id = r.data.id; orcErro = ""; orcMsg = T("orc_fav_ok"); } else orcErro = T("orc_e_salvar");
+      orcRedesenha(); return;
     }
     if (b.id === "orc-salvar") { b.disabled = true; const ok = await orcSalvar(); orcMsg = ok ? T("orc_salvo").replace("{n}", orcEd.numero) : ""; if (ok) orcModo = "resumo"; renderOrc(); window.scrollTo({ top: 0 }); return; }
     if (b.dataset.orcSt) {
@@ -1908,6 +2228,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       orcLer(); const n = orcNovo();
       orcEd = { ...n, cliente_id: orcEd.cliente_id, final_nome: orcEd.final_nome, final_email: orcEd.final_email, final_endereco: orcEd.final_endereco, obra: orcEd.obra + " (copy)",
         itens: orcEd.itens.map(x => ({ ...x })), margem_pct: orcEd.margem_pct, desconto: orcEd.desconto, imposto_pct: orcEd.imposto_pct, deposito_pct: orcEd.deposito_pct,
+        area: orcEd.area, area_unid: orcEd.area_unid, margens_grupo: { ...(orcEd.margens_grupo || {}) },
         validade_dias: orcEd.validade_dias, prazo_obra: orcEd.prazo_obra, observacoes: orcEd.observacoes };
       orcEd.fotos = []; orcModo = "editar"; orcMsg = T("orc_dup_ok"); renderOrc(); window.scrollTo({ top: 0 }); return;
     }
