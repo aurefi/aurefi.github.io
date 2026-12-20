@@ -30,6 +30,7 @@
   .fr-campo label,.fr-campo .rot{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
   .fr-campo small{display:block;color:var(--muted);font-size:13px;margin-top:5px;line-height:1.45}
   .fr-campo input,.fr-campo select{width:100%;font:500 17px var(--sans);padding:12px 14px;border:1px solid var(--soft);background:#fff;color:var(--ink);border-radius:0}
+  .fr-campo input::placeholder{color:#B9B2A6;font-style:italic;font-weight:400}
   .fr-campo input:focus,.fr-campo select:focus{outline:2px solid var(--gold);outline-offset:1px}
   .fr-dinheiro{position:relative}
   .fr-dinheiro span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
@@ -68,12 +69,20 @@
   .fr-sec p{color:#3E453F;max-width:760px;margin-bottom:12px}
   .fr-sec ul{max-width:760px;margin:0 0 12px 20px;color:#3E453F}
   @media (max-width:900px){ .fr-grid{grid-template-columns:1fr} .fr-res{position:static} }
-  .fr-comp{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}
-  .fr-comp th{font:600 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft);text-align:right;padding:0 0 8px}
-  .fr-comp th:first-child{text-align:left}
-  .fr-comp td{padding:9px 0;border-bottom:1px solid rgba(230,201,135,.15);text-align:right;white-space:nowrap}
-  .fr-comp td:first-child{text-align:left;white-space:normal;color:var(--soft)}
-  .fr-comp tr.tot td{font-weight:700;color:var(--cream);border-top:1px solid rgba(230,201,135,.4)}
+  .fr-comp{width:100%;border-collapse:collapse;margin-top:20px;font-size:14px;table-layout:fixed}
+  .fr-comp col.d{width:34%}.fr-comp col.n{width:16%}
+  .fr-comp th{font:700 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#E6C987;padding:10px 12px}
+  .fr-comp th.e{text-align:left}.fr-comp th.d{text-align:right}
+  .fr-comp td{padding:11px 12px;vertical-align:middle;line-height:1.35}
+  .fr-comp tbody tr:nth-child(odd){background:#1E2D28}
+  .fr-comp tbody tr:nth-child(even){background:#2A3D36}
+  .fr-comp td.de{text-align:left;color:#D3CCBF}
+  .fr-comp td.dd{text-align:right;color:#D3CCBF}
+  .fr-comp td.ne{text-align:right;font-weight:600;color:var(--cream);white-space:nowrap;border-right:1px solid rgba(230,201,135,.35)}
+  .fr-comp td.nd{text-align:left;font-weight:600;color:var(--cream);white-space:nowrap}
+  .fr-comp tr.tot td{background:#3A5047;font-weight:700;color:#fff;border-top:2px solid var(--gold)}
+  .fr-comp tr.tot td.ne,.fr-comp tr.tot td.nd{color:#E6C987;font-size:16px}
+  @media (max-width:520px){ .fr-comp{font-size:12px} .fr-comp td{padding:9px 5px} .fr-comp col.d{width:27%}.fr-comp col.n{width:23%} .fr-comp tr.tot td.ne,.fr-comp tr.tot td.nd{font-size:14px} .fr-comp td.ne{padding-right:8px} .fr-comp td.nd{padding-left:8px} }
   .fr-veredito{margin-top:18px;padding:14px 16px;font-size:15px;line-height:1.55}
   .fr-veredito.sim{background:rgba(230,201,135,.14);border-left:3px solid var(--gold)}
   .fr-veredito.nao{background:rgba(255,255,255,.05);border-left:3px solid #8E958F}
@@ -106,7 +115,7 @@
 
       <div class="fr-campo">
         <label for="lucro"><span data-show="pt">Lucro da empresa no ano</span><span data-show="en">Business profit for the year</span></label>
-        <div class="fr-dinheiro"><span>$</span><input id="lucro" inputmode="numeric" autocomplete="off" placeholder="90,000"></div>
+        <div class="fr-dinheiro"><span>$</span><input id="lucro" inputmode="numeric" autocomplete="off" placeholder="ex.: 90,000"></div>
         <small><span data-show="pt">Lucro líquido do ano, antes das suas retiradas e antes de qualquer salário seu. Cliente da Aurea: no portal, Painel → Lucro líquido.</span><span data-show="en">Net profit for the year, before your owner draws and before any salary to yourself. Aurea clients: in the portal, Dashboard → Net income.</span></small>
       </div>
 
@@ -259,11 +268,16 @@ window.PAGE_DICT = {
     const vale = eco >= 2000;
 
     const linhas = l === "en"
-      ? [["Self-employment / payroll tax", a.folha, b.folha], ["Federal income tax", a.ir, b.ir], ["Extra S-Corp costs", 0, b.custos]]
-      : [["Self-employment tax / impostos da folha", a.folha, b.folha], ["Imposto de renda federal", a.ir, b.ir], ["Custos extras da S-Corp", 0, b.custos]];
-    const tabela = `<table class="fr-comp"><tr><th></th><th>LLC</th><th>S-Corp</th></tr>
-      ${linhas.map(([k, x, y]) => `<tr><td>${k}</td><td>${usd(x)}</td><td>${usd(y)}</td></tr>`).join("")}
-      <tr class="tot"><td>Total</td><td>${usd(a.total)}</td><td>${usd(b.total)}</td></tr></table>`;
+      ? [["Self-employment tax (15.3% of all profit)", a.folha, b.folha, "Payroll taxes (15.3% of salary only)"],
+         ["Federal income tax", a.ir, b.ir, "Federal income tax"],
+         ["No extra costs", 0, b.custos, "Payroll service and Form 1120-S"]]
+      : [["Self-employment tax (15,3% sobre todo o lucro)", a.folha, b.folha, "Impostos da folha (15,3% só sobre o salário)"],
+         ["Imposto de renda federal", a.ir, b.ir, "Imposto de renda federal"],
+         ["Sem custos extras", 0, b.custos, "Folha de pagamento e declaração 1120-S"]];
+    const tabela = `<table class="fr-comp"><colgroup><col class="d"><col class="n"><col class="n"><col class="d"></colgroup>
+      <thead><tr><th class="e" colspan="2">LLC</th><th class="d" colspan="2">S-Corp</th></tr></thead><tbody>
+      ${linhas.map(([de, x, y, dd]) => `<tr><td class="de">${de}</td><td class="ne">${usd(x)}</td><td class="nd">${usd(y)}</td><td class="dd">${dd}</td></tr>`).join("")}
+      <tr class="tot"><td class="de">Total</td><td class="ne">${usd(a.total)}</td><td class="nd">${usd(b.total)}</td><td class="dd">Total</td></tr></tbody></table>`;
 
     const topo = eco > 0
       ? `<p class="rot">${l === "en" ? "Estimated yearly savings as an S-Corp" : "Economia estimada por ano como S-Corp"}</p><p class="grande">${usd(eco)}</p>
@@ -294,7 +308,7 @@ window.PAGE_DICT = {
     if (usuario && !registrado) { registrado = true; evento("ferramenta_usada", { ferramenta: "llc_scorp" }); }
   }
 
-  function traduzSelects() { const l = lang(); document.querySelectorAll("option[data-pt]").forEach(o => o.textContent = o.dataset[l]); }
+  function traduzSelects() { const l = lang(); document.querySelectorAll("option[data-pt]").forEach(o => o.textContent = o.dataset[l]); $("lucro").placeholder = (l === "en" ? "e.g. " : "ex.: ") + "90,000"; }
   new MutationObserver(() => { traduzSelects(); calcula(false); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   botoesAno(); traduzSelects(); calcula(false);
 })();

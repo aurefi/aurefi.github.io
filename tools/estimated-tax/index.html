@@ -30,6 +30,7 @@
   .fr-campo label,.fr-campo .rot{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
   .fr-campo small{display:block;color:var(--muted);font-size:13px;margin-top:5px;line-height:1.45}
   .fr-campo input,.fr-campo select{width:100%;font:500 17px var(--sans);padding:12px 14px;border:1px solid var(--soft);background:#fff;color:var(--ink);border-radius:0}
+  .fr-campo input::placeholder{color:#B9B2A6;font-style:italic;font-weight:400}
   .fr-campo input:focus,.fr-campo select:focus{outline:2px solid var(--gold);outline-offset:1px}
   .fr-dinheiro{position:relative}
   .fr-dinheiro span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
@@ -102,7 +103,7 @@
 
       <div class="fr-campo">
         <label for="lucro"><span data-show="pt">Lucro estimado do ano</span><span data-show="en">Expected profit for the year</span></label>
-        <div class="fr-dinheiro"><span>$</span><input id="lucro" inputmode="numeric" autocomplete="off" placeholder="60,000"></div>
+        <div class="fr-dinheiro"><span>$</span><input id="lucro" inputmode="numeric" autocomplete="off" placeholder="ex.: 60,000"></div>
         <small><span data-show="pt">Lucro líquido do ano, antes das suas retiradas. Retirada não é despesa e não reduz o imposto. Cliente da Aurea: no portal, Painel → Lucro líquido.</span><span data-show="en">Net profit for the year, before your owner draws. Draws are not an expense and don't lower your tax. Aurea clients: in the portal, Dashboard → Net income.</span></small>
       </div>
 
@@ -430,7 +431,7 @@ window.PAGE_DICT = {
   /* textos das opções dos selects no idioma da página */
   function traduzSelects() {
     const l = lang();
-    document.querySelectorAll("option[data-pt]").forEach(o => o.textContent = o.dataset[l]);
+    document.querySelectorAll("option[data-pt]").forEach(o => o.textContent = o.dataset[l]); $("lucro").placeholder = (l === "en" ? "e.g. " : "ex.: ") + "60,000";
   }
   new MutationObserver(() => { traduzSelects(); calcula(false); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
