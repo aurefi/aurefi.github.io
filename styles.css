@@ -1,4 +1,6 @@
 /* Aurea Financial — estilos compartilhados por todas as páginas */
+/* Fonte dos títulos: Libre Bodoni (escolhida no teste da home 2027; traços menos finos que a Bodoni Moda) */
+@import url("https://fonts.googleapis.com/css2?family=Libre+Bodoni:ital,wght@0,500;0,600;0,700;1,500&display=swap");
 :root{
   --cream:#F6ECE0;
   --cream-2:#FBF3E8;
@@ -9,7 +11,7 @@
   --muted:#5E5A52;
   --soft:#C9C1B4;
   --line:#E9DCC9;
-  --serif:"Bodoni Moda", Georgia, "Times New Roman", serif;   /* só menu e título principal */
+  --serif:"Libre Bodoni", Georgia, "Times New Roman", serif;   /* só menu e título principal */
   --sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --max:1200px;
 }
@@ -92,7 +94,7 @@ header.scrolled .brand img{height:84px}
 
 /* ---------- Hero ---------- */
 .hero{padding:72px 0 96px}
-.hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(3.2rem,10vw,9rem);line-height:.98;letter-spacing:-.02em}
+.hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(3.2rem,10vw,9rem);line-height:.98;letter-spacing:-.01em}
 .hero p{margin-top:36px;font-weight:500;font-size:clamp(1.2rem,2vw,1.6rem);line-height:1.45;color:#3E453F;max-width:820px}
 .hero .ctas{margin-top:40px;display:flex;flex-wrap:wrap;gap:14px}
 
