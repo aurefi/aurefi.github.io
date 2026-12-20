@@ -26,13 +26,13 @@ const SLIDES = [
     fases: [{
       desde: "",
       contagem: "2026-12-31T23:59:59-06:00",
-      pt: { tag: "Early bird · Até 31/12", titulo: "Garanta o preço", destaque: "early bird.",
-            texto: "Peça seu orçamento, assine a carta e pague o sinal até 31 de dezembro para garantir o preço early bird da declaração de 2026.",
+      pt: { tag: "Early bird · Até 31/12", titulo: "Imposto de renda:", destaque: "preço early bird.",
+            texto: "Feche a preparação da sua declaração de imposto de 2026 até 31 de dezembro e garanta o preço early bird. Pessoas físicas e pequenas empresas, em português.",
             botao: "Peça seu orçamento", link: "orcamento-impostos.html",
             botao2: "Falar no WhatsApp", link2: "wa:Olá! Quero garantir o preço early bird da minha declaração de imposto.",
             rotulo: "Termina em" },
-      en: { tag: "Early bird · Until Dec 31", titulo: "Lock in the", destaque: "early bird price.",
-            texto: "Get a quote, sign the engagement letter and pay the deposit by December 31 to lock in the early bird price for your 2026 return.",
+      en: { tag: "Early bird · Until Dec 31", titulo: "Tax preparation:", destaque: "early bird price.",
+            texto: "Book your 2026 tax return preparation by December 31 and lock in the early bird price. Individuals and small businesses, in English and Portuguese.",
             botao: "Get a quote", link: "orcamento-impostos.html",
             botao2: "Chat on WhatsApp", link2: "wa:Hi! I'd like to lock in the early bird price for my tax return.",
             rotulo: "Ends in" }
