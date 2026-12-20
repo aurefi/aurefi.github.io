@@ -80,6 +80,10 @@
   .fr-comp td.dd{text-align:right;color:#D3CCBF}
   .fr-comp td.ne{text-align:right;font-weight:600;color:var(--cream);white-space:nowrap;border-right:1px solid rgba(230,201,135,.35)}
   .fr-comp td.nd{text-align:left;font-weight:600;color:var(--cream);white-space:nowrap}
+  .fr-comp td.win{box-shadow:inset 2px 0 0 #E6C987,inset -2px 0 0 #E6C987;background:rgba(230,201,135,.10)}
+  .fr-comp tbody tr:first-child td.win{box-shadow:inset 2px 0 0 #E6C987,inset -2px 0 0 #E6C987,inset 0 2px 0 #E6C987}
+  .fr-comp tr.tot td.win{box-shadow:inset 2px 0 0 #E6C987,inset -2px 0 0 #E6C987,inset 0 -2px 0 #E6C987;background:rgba(230,201,135,.22)}
+  .fr-comp th .selo{display:inline-block;padding:2px 6px;border:1px solid #E6C987;border-radius:2px;font-size:10px;letter-spacing:.1em}
   .fr-comp tr.tot td{background:#3A5047;font-weight:700;color:#fff;border-top:2px solid var(--gold)}
   .fr-comp tr.tot td.ne,.fr-comp tr.tot td.nd{color:#E6C987;font-size:16px}
   @media (max-width:520px){ .fr-comp{font-size:12px} .fr-comp td{padding:9px 5px} .fr-comp col.d{width:27%}.fr-comp col.n{width:23%} .fr-comp tr.tot td.ne,.fr-comp tr.tot td.nd{font-size:14px} .fr-comp td.ne{padding-right:8px} .fr-comp td.nd{padding-left:8px} }
@@ -274,10 +278,13 @@ window.PAGE_DICT = {
       : [["Self-employment tax (15,3% sobre todo o lucro)", a.folha, b.folha, "Impostos da folha (15,3% só sobre o salário)"],
          ["Imposto de renda federal", a.ir, b.ir, "Imposto de renda federal"],
          ["Sem custos extras", 0, b.custos, "Folha de pagamento e declaração 1120-S"]];
+    const ganha = vale ? "s" : "l";  /* S-Corp só é "melhor" quando a economia passa de $2,000 */
+    const wl = ganha === "l" ? " win" : "", ws = ganha === "s" ? " win" : "";
+    const selo = `<span class="selo" style="margin-left:6px">${l === "en" ? "BEST" : "MELHOR"}</span>`;
     const tabela = `<table class="fr-comp"><colgroup><col class="d"><col class="n"><col class="n"><col class="d"></colgroup>
-      <thead><tr><th class="e" colspan="2">LLC</th><th class="d" colspan="2">S-Corp</th></tr></thead><tbody>
-      ${linhas.map(([de, x, y, dd]) => `<tr><td class="de">${de}</td><td class="ne">${usd(x)}</td><td class="nd">${usd(y)}</td><td class="dd">${dd}</td></tr>`).join("")}
-      <tr class="tot"><td class="de">Total</td><td class="ne">${usd(a.total)}</td><td class="nd">${usd(b.total)}</td><td class="dd">Total</td></tr></tbody></table>`;
+      <thead><tr><th class="e" colspan="2">LLC${ganha === "l" ? selo : ""}</th><th class="d" colspan="2">${ganha === "s" ? selo.replace("margin-left:6px", "margin-right:8px") : ""}S-Corp</th></tr></thead><tbody>
+      ${linhas.map(([de, x, y, dd]) => `<tr><td class="de">${de}</td><td class="ne${wl}">${usd(x)}</td><td class="nd${ws}">${usd(y)}</td><td class="dd">${dd}</td></tr>`).join("")}
+      <tr class="tot"><td class="de">Total</td><td class="ne${wl}">${usd(a.total)}</td><td class="nd${ws}">${usd(b.total)}</td><td class="dd">Total</td></tr></tbody></table>`;
 
     const topo = eco > 0
       ? `<p class="rot">${l === "en" ? "Estimated yearly savings as an S-Corp" : "Economia estimada por ano como S-Corp"}</p><p class="grande">${usd(eco)}</p>
