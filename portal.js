@@ -948,7 +948,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     ["banco", "A conta para receber a restituição mudou desde a última declaração?", "Has the account for your refund changed since your last return?"]
   ];
   // A aba aparece para quem tem declaração e também para todo cliente de bookkeeping (quem não contratou vê o convite)
-  const impTem = () => imp.decls.length > 0 || !!servicos.bookkeeping;
+  const impTem = () => imp.decls.length > 0 || !!servicos.bookkeeping || !!servicos.imposto;   // só imposto: a aba existe mesmo antes da ficha publicada
   const impSo = () => !servicos.bookkeeping && impTem();
   async function loadImposto() {
     imp = { decls: [], docs: {}, q: {}, ano: imp.ano };
@@ -1159,6 +1159,11 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const ro = somenteLeitura();
     $("imp-adm").hidden = !ro;
     const anos = impAnos();
+    if (!anos.length && servicos.imposto) {   // cliente de imposto cuja ficha a Aurea ainda não publicou: aviso de preparação (não o convite)
+      $("imp-top").innerHTML = "";
+      $("imp-decls").innerHTML = `<div class="pcard imp-card imp-convite"><span class="nt-tag">${T("imp_prep_tag")}</span><h2>${T("imp_prep_t")}</h2><p>${T("imp_prep_d")}</p></div>`;
+      $("imp-q").hidden = true; return;
+    }
     if (!anos.length) {   // cliente de bookkeeping que ainda não contratou o imposto com a Aurea: convite
       const wa = "https://wa.me/13259565160?text=" + encodeURIComponent(T("imp_cv_wa"));
       $("imp-top").innerHTML = "";
