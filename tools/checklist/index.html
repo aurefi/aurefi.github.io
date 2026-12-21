@@ -60,8 +60,12 @@
   .so-print{display:none}
   @media (max-width:900px){ .fr-grid{grid-template-columns:1fr} .fr-card{position:static} }
   @media print{
-    #site-header,#site-footer,.fr-hero,.fr-card,.ck-acoes,.fr-cta,.ck-barra,.xmas,.wa-float,[class*="cookie"]{display:none !important}
-    body{background:#fff}
+    body > *:not(main){display:none !important}
+    header,footer,.xmas,.meia,.wa,.ck,.sorteio-pill,.fr-hero,.fr-card,.ck-acoes,.fr-cta,.ck-barra{display:none !important}
+    html,body{background:#fff !important;margin:0 !important;padding:0 !important}
+    main{padding:0 !important;margin:0 !important}
+    .wrap{max-width:none !important;padding:0 !important}
+    .ck-sec{break-after:avoid}
     .fr-grid{display:block;padding:0}
     .ck-lista{border:0;padding:0}
     .so-print{display:block;margin-bottom:10px;font-size:12px;color:#555}
