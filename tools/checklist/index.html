@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>Checklist de documentos para o imposto · Aurea Financial</title>
+<meta name="description" content="Lista dos documentos para a declaração de imposto de 2026 nos EUA, montada para o seu caso. Marque o que já tem e baixe em PDF. Grátis, em português e inglês.">
+<meta property="og:title" content="Checklist de documentos para o imposto · Aurea Financial">
+<meta property="og:description" content="Monte a lista de documentos do seu imposto de 2026. Grátis e sem cadastro.">
+<meta property="og:image" content="https://aureafi.com/img/svc2.jpg">
+<meta property="og:url" content="https://aureafi.com/tools/checklist/">
+<link rel="canonical" href="https://aureafi.com/tools/checklist/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .fr-hero{padding:48px 0 24px}
+  .fr-hero .eyebrow{color:var(--brown);margin-bottom:12px}
+  .fr-hero h1{font-weight:800;font-size:clamp(2rem,4.2vw,3.3rem);line-height:1.06;letter-spacing:-.03em;max-width:860px}
+  .fr-hero .lead{margin-top:16px;font-size:clamp(1.05rem,1.5vw,1.2rem);color:var(--muted);max-width:700px}
+  .fr-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:32px;align-items:start;padding:24px 0 72px}
+  .fr-card{background:var(--cream-2);border-top:3px solid var(--gold);padding:28px 26px;position:sticky;top:120px}
+  .fr-card h2{font-size:20px;font-weight:700;margin-bottom:6px}
+  .fr-card .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .ck-q{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .ck-q span{font-weight:600;font-size:15px;line-height:1.35}
+  .ck-sn{display:flex;flex:none}
+  .ck-sn button{font:600 14px var(--sans);padding:7px 13px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+  .ck-sn button+button{border-left:0}
+  .ck-sn button.on{background:var(--ink);color:var(--cream)}
+  .ck-lista{background:#fff;border:1px solid var(--line);padding:26px 26px 10px}
+  .ck-topo{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .ck-topo h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .ck-prog{font-weight:700;color:var(--brown);font-size:15px}
+  .ck-barra{height:6px;background:var(--line);margin:8px 0 18px}
+  .ck-barra i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+  .ck-sec{margin:18px 0 8px;font:700 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--brown)}
+  .ck-item{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid #F1E9DC;cursor:pointer}
+  .ck-item input{width:20px;height:20px;margin:2px 0 0;accent-color:#1B2A26;flex:none;cursor:pointer}
+  .ck-item b{display:block;font-weight:600;font-size:15.5px;line-height:1.35}
+  .ck-item small{display:block;color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:2px}
+  .ck-item.ok b{color:#8A8F88;text-decoration:line-through}
+  .ck-acoes{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 16px}
+  .ck-aviso{background:var(--cream-2);border-left:3px solid var(--gold);padding:12px 14px;font-size:14px;line-height:1.5;margin:6px 0 18px}
+  .fr-cta{margin-top:28px;background:var(--ink);color:var(--cream);padding:26px}
+  .fr-cta h3{font:600 22px/1.25 var(--serif);color:var(--cream);margin-bottom:6px}
+  .fr-cta p{color:var(--soft);font-size:15px;margin-bottom:16px}
+  .fr-cta .fr-acoes{display:flex;flex-wrap:wrap;gap:10px}
+  .fr-cta .btn-line{color:var(--cream);border-color:var(--cream)}
+  .fr-cta .btn-line:hover{background:var(--cream);color:var(--ink)}
+  .fr-legal{font-size:13px;color:var(--muted);line-height:1.55;margin-top:14px}
+  .fr-trava{padding:80px 0 120px;text-align:center}
+  .fr-trava h1{font-weight:800;font-size:clamp(1.8rem,3.6vw,2.8rem);letter-spacing:-.02em}
+  .fr-trava p{color:var(--muted);margin:14px auto 26px;max-width:560px}
+  .so-print{display:none}
+  @media (max-width:900px){ .fr-grid{grid-template-columns:1fr} .fr-card{position:static} }
+  @media print{
+    #site-header,#site-footer,.fr-hero,.fr-card,.ck-acoes,.fr-cta,.ck-barra,.xmas,.wa-float,[class*="cookie"]{display:none !important}
+    body{background:#fff}
+    .fr-grid{display:block;padding:0}
+    .ck-lista{border:0;padding:0}
+    .so-print{display:block;margin-bottom:10px;font-size:12px;color:#555}
+    .ck-item{padding:6px 0;break-inside:avoid}
+    .ck-item.ok b{text-decoration:none;color:#000}
+  }
+</style>
+</head>
+<body data-page="ferramentas">
+
+<div id="site-header"></div>
+
+<main id="conteudo">
+  <section class="fr-hero">
+    <div class="wrap">
+      <p class="eyebrow"><a href="tools/" style="text-decoration:none"><span data-show="pt">Ferramentas grátis</span><span data-show="en">Free tools</span></a></p>
+      <h1><span data-show="pt">Checklist de documentos para o imposto de 2026</span><span data-show="en">Document checklist for your 2026 taxes</span></h1>
+      <p class="lead"><span data-show="pt">Responda algumas perguntas e veja só os documentos que valem para o seu caso. Marque o que já separou e baixe a lista em PDF.</span><span data-show="en">Answer a few questions and see only the documents that apply to you. Check off what you already have and download the list as a PDF.</span></p>
+    </div>
+  </section>
+
+  <div class="wrap fr-grid">
+    <div class="fr-card">
+      <h2><span data-show="pt">Sua situação em 2026</span><span data-show="en">Your situation in 2026</span></h2>
+      <p class="sub"><span data-show="pt">A lista ao lado muda conforme as respostas.</span><span data-show="en">The list updates as you answer.</span></p>
+      <div id="perguntas"></div>
+    </div>
+
+    <div>
+      <div class="ck-lista">
+        <p class="so-print" id="printTopo"></p>
+        <div class="ck-topo">
+          <h2><span data-show="pt">Seus documentos</span><span data-show="en">Your documents</span></h2>
+          <span class="ck-prog" id="prog"></span>
+        </div>
+        <div class="ck-barra"><i id="barra"></i></div>
+        <div class="ck-aviso"><span data-show="pt"><b>Segurança:</b> a Aurea nunca pede documentos de imposto por WhatsApp ou e-mail. Quando você for cliente, os documentos vão pelo portal seguro.</span><span data-show="en"><b>Security:</b> Aurea never asks for tax documents by WhatsApp or email. As a client, you send them through our secure portal.</span></div>
+        <div id="itens"></div>
+        <div class="ck-acoes">
+          <button class="btn btn-dark" id="pdfBtn" type="button"><span data-show="pt">Baixar em PDF</span><span data-show="en">Download as PDF</span></button>
+          <button class="btn btn-line" id="limparBtn" type="button"><span data-show="pt">Desmarcar tudo</span><span data-show="en">Clear checkmarks</span></button>
+        </div>
+      </div>
+
+      <div class="fr-cta">
+        <h3><span data-show="pt">Quer que a Aurea prepare a sua declaração?</span><span data-show="en">Want Aurea to prepare your return?</span></h3>
+        <p><span data-show="pt">Peça seu orçamento em poucos minutos, sem enviar documentos. Pessoas físicas e pequenas empresas, em português.</span><span data-show="en">Get a quote in a few minutes, without sending any documents. Individuals and small businesses, in English and Portuguese.</span></p>
+        <div class="fr-acoes">
+          <a class="btn btn-cream" id="taxBtn" href="orcamento-impostos.html"><span data-show="pt">Peça seu orçamento</span><span data-show="en">Get a quote</span></a>
+          <a class="btn btn-line" id="waBtn" target="_blank" rel="noopener"><span data-show="pt">Falar no WhatsApp</span><span data-show="en">Talk on WhatsApp</span></a>
+        </div>
+      </div>
+      <p class="fr-legal"><span data-show="pt">Lista geral para fins educativos. Cada caso pode precisar de documentos a mais ou a menos. Não é orientação fiscal.</span><span data-show="en">General list for educational purposes. Your case may need more or fewer documents. Not tax advice.</span></p>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script>
+window.PAGE_DICT = {
+  pt: { page_title: "Checklist de documentos para o imposto · Aurea Financial" },
+  en: { page_title: "Tax document checklist · Aurea Financial" }
+};
+</script>
+<script src="main.js"></script>
+<script src="tools/lancamentos.js"></script>
+<script>
+(function () {
+  if (window.TOOL_TRAVADA && TOOL_TRAVADA("checklist")) return;
+  const WA = "13259565160";
+  const $ = id => document.getElementById(id);
+  const lang = () => document.documentElement.lang === "en" ? "en" : "pt";
+  const CHAVE = "aurea_checklist_2026";
+
+  const PERG = [
+    ["w2", "Recebeu salário de um empregador (W-2)?", "Did you get a paycheck from an employer (W-2)?"],
+    ["empresa", "Tem empresa ou trabalha por conta própria (LLC, 1099)?", "Do you own a business or work for yourself (LLC, 1099)?"],
+    ["filhos", "Tem filhos ou outros dependentes?", "Do you have children or other dependents?"],
+    ["casa", "Tem casa própria com financiamento?", "Do you own a home with a mortgage?"],
+    ["saude", "Tem seguro saúde pelo Marketplace (healthcare.gov)?", "Do you have health insurance through the Marketplace (healthcare.gov)?"],
+    ["estudo", "Você ou alguém da casa estudou em faculdade ou paga empréstimo estudantil?", "Did you or someone in your household attend college or pay student loans?"],
+    ["invest", "Vendeu ações, criptomoedas ou outros investimentos?", "Did you sell stocks, crypto or other investments?"],
+    ["aposent", "Contribuiu para aposentadoria (IRA) ou recebeu dinheiro de uma?", "Did you contribute to or take money from a retirement account (IRA)?"]
+  ];
+
+  // [id, seção, condição (null = sempre), título pt, dica pt, título en, dica en]
+  const ITENS = [
+    ["id", "p", null, "Documento com foto (driver's license ou passaporte)", "Seu e do cônjuge, se declararem juntos.", "Photo ID (driver's license or passport)", "Yours and your spouse's, if filing jointly."],
+    ["ssn", "p", null, "SSN ou ITIN de todos na declaração", "Seu, do cônjuge e dos dependentes.", "SSN or ITIN for everyone on the return", "Yours, your spouse's and your dependents'."],
+    ["ant", "p", null, "Declaração do ano passado (2025)", "Ajuda a conferir valores e números de um ano para o outro.", "Last year's tax return (2025)", "Helps check amounts and carryovers from year to year."],
+    ["banco", "p", null, "Conta para receber a restituição", "Routing number e número da conta, para depósito direto.", "Bank account for your refund", "Routing and account number for direct deposit."],
+    ["ippin", "p", null, "IP PIN do IRS, se você tiver", "Código de 6 dígitos que o IRS manda todo ano para quem é inscrito.", "IRS IP PIN, if you have one", "The 6-digit code the IRS sends each year to people enrolled."],
+    ["est", "p", null, "Estimated tax que você pagou em 2026", "Datas e valores de cada pagamento ao IRS e ao estado.", "Estimated tax payments you made in 2026", "Dates and amounts of each payment to the IRS and your state."],
+
+    ["fw2", "r", "w2", "Form W-2 de cada empregador", "Chega até o fim de janeiro.", "Form W-2 from each employer", "Arrives by the end of January."],
+    ["f1099nec", "r", "empresa", "Forms 1099-NEC e 1099-MISC que você recebeu", "De clientes que te pagaram US$ 2.000 ou mais em 2026. Mesmo sem 1099, toda renda entra na declaração.", "Forms 1099-NEC and 1099-MISC you received", "From clients who paid you $2,000 or more in 2026. All income counts, even without a 1099."],
+    ["f1099k", "r", "empresa", "Form 1099-K (Square, Stripe, PayPal, Venmo)", "Se você recebeu mais de US$ 20.000 em mais de 200 pagamentos por cartão ou aplicativo.", "Form 1099-K (Square, Stripe, PayPal, Venmo)", "If you got over $20,000 in more than 200 card or app payments."],
+    ["f1099int", "r", null, "Forms 1099-INT e 1099-DIV, se tiver", "Juros de poupança ou dividendos. O banco manda em janeiro ou fevereiro.", "Forms 1099-INT and 1099-DIV, if any", "Interest from savings or dividends. Your bank sends them in January or February."],
+    ["f1099g", "r", null, "Form 1099-G, se recebeu seguro-desemprego", "Ou restituição de imposto estadual.", "Form 1099-G, if you got unemployment", "Or a state tax refund."],
+    ["f1099b", "r", "invest", "Forms 1099-B e 1099-DA", "Vendas de ações e de criptomoedas, da corretora ou da exchange.", "Forms 1099-B and 1099-DA", "Stock and crypto sales, from your broker or exchange."],
+    ["f1099r", "r", "aposent", "Form 1099-R, se tirou dinheiro da aposentadoria", "", "Form 1099-R, if you took money out of a retirement account", ""],
+
+    ["pl", "e", "empresa", "Lucro e despesas da empresa no ano (P&L)", "Cliente de bookkeeping da Aurea: já está no portal. Se não, extratos do banco e do cartão da empresa.", "Business profit and expenses for the year (P&L)", "Aurea bookkeeping clients: it's already in the portal. Otherwise, business bank and card statements."],
+    ["milhas", "e", "empresa", "Milhagem do carro usada para trabalho", "Registro com datas e milhas. Anote também o total de milhas do carro no ano.", "Business mileage", "A log with dates and miles. Also note the car's total miles for the year."],
+    ["equip", "e", "empresa", "Recibos de compras grandes", "Ferramentas, máquinas, veículo, computador.", "Receipts for large purchases", "Tools, equipment, vehicle, computer."],
+    ["pagos", "e", "empresa", "Lista de quem você pagou como terceirizado", "Nome, endereço, Tax ID (W-9) e total pago. Quem recebeu US$ 2.000 ou mais precisa de 1099-NEC até 01/02/2027.", "List of contractors you paid", "Name, address, Tax ID (W-9) and total paid. Anyone paid $2,000 or more needs a 1099-NEC by Feb 1, 2027."],
+    ["home", "e", "empresa", "Home office, se usa parte da casa só para trabalho", "Metragem do escritório e da casa.", "Home office, if part of your home is used only for work", "Square footage of the office and of the home."],
+    ["seguro", "e", "empresa", "Seguro saúde pago pela empresa ou por você como autônomo", "", "Health insurance paid by the business or by you as self-employed", ""],
+
+    ["f1098", "d", "casa", "Form 1098 (juros do financiamento)", "O banco do financiamento manda em janeiro.", "Form 1098 (mortgage interest)", "Your lender sends it in January."],
+    ["iptu", "d", "casa", "Property tax pago em 2026", "", "Property tax paid in 2026", ""],
+    ["f1095a", "d", "saude", "Form 1095-A do Marketplace", "Obrigatório para quem teve seguro pelo healthcare.gov.", "Form 1095-A from the Marketplace", "Required if you had coverage through healthcare.gov."],
+    ["f1098t", "d", "estudo", "Form 1098-T (mensalidade da faculdade)", "", "Form 1098-T (college tuition)", ""],
+    ["f1098e", "d", "estudo", "Form 1098-E (juros do empréstimo estudantil)", "", "Form 1098-E (student loan interest)", ""],
+    ["ira", "d", "aposent", "Contribuições para IRA feitas para 2026", "Podem ser feitas até o prazo da declaração em abril.", "IRA contributions for 2026", "They can be made up to the April filing deadline."],
+    ["doa", "d", null, "Recibos de doações, se tiver", "Igrejas e entidades de caridade.", "Donation receipts, if any", "Churches and charities."],
+
+    ["depid", "f", "filhos", "Data de nascimento e SSN ou ITIN de cada dependente", "", "Date of birth and SSN or ITIN for each dependent", ""],
+    ["meses", "f", "filhos", "Quantos meses cada dependente morou com você em 2026", "", "How many months each dependent lived with you in 2026", ""],
+    ["creche", "f", "filhos", "Gastos com creche ou babá", "Nome, endereço e EIN ou SSN de quem cuidou, e o total pago.", "Child care costs", "Provider's name, address and EIN or SSN, and the total paid."]
+  ];
+  const SECOES = { p: ["Pessoal", "Personal"], r: ["Renda", "Income"], e: ["Empresa", "Business"], d: ["Deduções e créditos", "Deductions and credits"], f: ["Filhos e dependentes", "Children and dependents"] };
+
+  let st = { r: {}, c: {} };
+  try { st = Object.assign(st, JSON.parse(localStorage.getItem(CHAVE) || "{}")); } catch (e) {}
+  const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify(st)); } catch (e) {} };
+
+  function evento(n, p) { try { if (window.gtag) gtag("event", n, p); } catch (e) {} }
+  let usou = false;
+  const marcaUso = () => { if (!usou) { usou = true; evento("ferramenta_usada", { ferramenta: "checklist" }); } };
+
+  function perguntas() {
+    const l = lang();
+    $("perguntas").innerHTML = PERG.map(([k, pt, en]) => `<div class="ck-q"><span>${l === "en" ? en : pt}</span>
+      <div class="ck-sn"><button type="button" data-k="${k}" data-v="1" class="${st.r[k] ? "on" : ""}">${l === "en" ? "Yes" : "Sim"}</button><button type="button" data-k="${k}" data-v="0" class="${st.r[k] ? "" : "on"}">${l === "en" ? "No" : "Não"}</button></div></div>`).join("");
+    $("perguntas").querySelectorAll("button").forEach(b => b.onclick = () => { st.r[b.dataset.k] = b.dataset.v === "1"; salva(); marcaUso(); perguntas(); lista(); });
+  }
+
+  function lista() {
+    const l = lang(), vis = ITENS.filter(i => !i[2] || st.r[i[2]]);
+    let html = "", sec = "";
+    vis.forEach(([id, s, , tp, dp, te, de]) => {
+      if (s !== sec) { sec = s; html += `<p class="ck-sec">${SECOES[s][l === "en" ? 1 : 0]}</p>`; }
+      const t = l === "en" ? te : tp, d = l === "en" ? de : dp, ok = !!st.c[id];
+      html += `<label class="ck-item${ok ? " ok" : ""}"><input type="checkbox" data-id="${id}"${ok ? " checked" : ""}><span><b>${t}</b>${d ? `<small>${d}</small>` : ""}</span></label>`;
+    });
+    $("itens").innerHTML = html;
+    $("itens").querySelectorAll("input").forEach(c => c.onchange = () => { st.c[c.dataset.id] = c.checked; salva(); marcaUso(); lista(); });
+    const feitos = vis.filter(i => st.c[i[0]]).length;
+    $("prog").textContent = l === "en" ? `${feitos} of ${vis.length} ready` : `${feitos} de ${vis.length} prontos`;
+    $("barra").style.width = (vis.length ? feitos / vis.length * 100 : 0) + "%";
+    $("printTopo").textContent = l === "en" ? "Aurea Financial · Document checklist for your 2026 taxes · aureafi.com/tools/checklist" : "Aurea Financial · Checklist de documentos para o imposto de 2026 · aureafi.com/tools/checklist";
+    const msg = l === "en" ? "Hi! I used the tax document checklist on Aurea's website and I'd like a quote to prepare my tax return." : "Olá! Usei o checklist de documentos no site da Aurea e quero um orçamento para preparar minha declaração.";
+    $("waBtn").href = `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
+  }
+
+  $("pdfBtn").onclick = () => { evento("ferramenta_pdf", { ferramenta: "checklist" }); marcaUso(); window.print(); };
+  $("limparBtn").onclick = () => { st.c = {}; salva(); lista(); };
+  $("taxBtn").onclick = () => evento("generate_lead", { method: "ferramenta_checklist_taxform" });
+  $("waBtn").onclick = () => evento("generate_lead", { method: "ferramenta_checklist" });
+  new MutationObserver(() => { perguntas(); lista(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  perguntas(); lista();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>Calendário de prazos do IRS · Aurea Financial</title>
+<meta name="description" content="Todas as datas do IRS de 2027 para pessoa física, autônomo, LLC e S-Corp, com lembrete na sua agenda. Grátis, em português e inglês.">
+<meta property="og:title" content="Calendário de prazos do IRS · Aurea Financial">
+<meta property="og:description" content="As datas do IRS de 2027 para a sua empresa, direto na agenda. Grátis.">
+<meta property="og:image" content="https://aureafi.com/img/svc2.jpg">
+<meta property="og:url" content="https://aureafi.com/tools/prazos/">
+<link rel="canonical" href="https://aureafi.com/tools/prazos/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .fr-hero{padding:48px 0 24px}
+  .fr-hero .eyebrow{color:var(--brown);margin-bottom:12px}
+  .fr-hero h1{font-weight:800;font-size:clamp(2rem,4.2vw,3.3rem);line-height:1.06;letter-spacing:-.03em;max-width:860px}
+  .fr-hero .lead{margin-top:16px;font-size:clamp(1.05rem,1.5vw,1.2rem);color:var(--muted);max-width:700px}
+  .fr-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:32px;align-items:start;padding:24px 0 72px}
+  .fr-card{background:var(--cream-2);border-top:3px solid var(--gold);padding:28px 26px}
+  .fr-card h2{font-size:20px;font-weight:700;margin-bottom:18px}
+  .fr-campo{margin-bottom:18px}
+  .fr-campo label,.fr-campo .rot{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+  .fr-campo small{display:block;color:var(--muted);font-size:13px;margin-top:5px;line-height:1.45}
+  .fr-campo input,.fr-campo select{width:100%;font:500 17px var(--sans);padding:12px 14px;border:1px solid var(--soft);background:#fff;color:var(--ink);border-radius:0}
+  .fr-campo input::placeholder{color:#B9B2A6;font-style:italic;font-weight:400}
+  .fr-campo input:focus,.fr-campo select:focus{outline:2px solid var(--gold);outline-offset:1px}
+  .fr-dinheiro{position:relative}
+  .fr-dinheiro span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+  .fr-dinheiro input{padding-left:30px;margin:0 !important}
+  .fr-campo input,.fr-campo select{margin:0 !important}
+  .fr-anos{display:flex;gap:8px}
+  .fr-anos button{flex:1;font:600 15px var(--sans);padding:11px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+  .fr-anos button.on{background:var(--ink);color:var(--cream)}
+  .fr-res{background:var(--ink);color:var(--cream);padding:30px 28px;position:sticky;top:120px}
+  .fr-res .rot{color:var(--soft);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+  .fr-res .grande{font:800 clamp(2.4rem,5vw,3.4rem)/1.05 var(--sans);color:#E6C987;margin:8px 0 4px;letter-spacing:-.02em}
+  .fr-res .sub{color:var(--soft);font-size:15px}
+  .fr-res .vazio{color:var(--soft);font-size:16px;padding:20px 0}
+  .fr-datas{list-style:none;margin:22px 0 0;border-top:1px solid rgba(230,201,135,.25)}
+  .fr-datas li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid rgba(230,201,135,.15);font-size:16px}
+  .fr-datas li.pago{color:#8E958F;text-decoration:line-through}
+  .fr-datas b{color:#E6C987;font-weight:700;white-space:nowrap}
+  .fr-dica{margin-top:20px;background:rgba(230,201,135,.1);border-left:3px solid var(--gold);padding:14px 16px;font-size:15px;line-height:1.55}
+  .fr-dica b{color:#E6C987}
+  .fr-detalhe{margin-top:18px;font-size:14px;color:var(--soft)}
+  .fr-detalhe summary{cursor:pointer;font-weight:600;color:var(--cream)}
+  .fr-detalhe table{width:100%;margin-top:10px;border-collapse:collapse}
+  .fr-detalhe td{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .fr-detalhe td:last-child{text-align:right;white-space:nowrap}
+  .fr-acoes{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+  .fr-acoes .btn{text-align:center}
+  .fr-res .btn-line{color:var(--cream);border-color:var(--cream)}
+  .fr-res .btn-line:hover{background:var(--cream);color:var(--ink)}
+  .fr-aviso-estado{margin-top:14px;font-size:14px;color:#E6C987}
+  .fr-cta{margin-top:26px;padding-top:22px;border-top:1px solid rgba(230,201,135,.25)}
+  .fr-cta h3{font:600 22px/1.25 var(--serif);color:var(--cream);margin-bottom:6px}
+  .fr-cta p{color:var(--soft);font-size:15px}
+  .fr-legal{font-size:13px;color:var(--muted);line-height:1.55;margin-top:14px}
+  .fr-sec{padding:0 0 80px}
+  .fr-sec h2{font-weight:800;font-size:clamp(1.5rem,2.6vw,2.1rem);letter-spacing:-.02em;margin-bottom:14px}
+  .fr-sec p{color:#3E453F;max-width:760px;margin-bottom:12px}
+  .fr-sec ul{max-width:760px;margin:0 0 12px 20px;color:#3E453F}
+  @media (max-width:900px){ .fr-grid{grid-template-columns:1fr} .fr-res{position:static} }
+  .fr-trava{padding:80px 0 120px;text-align:center}
+  .fr-trava h1{font-weight:800;font-size:clamp(1.8rem,3.6vw,2.8rem);letter-spacing:-.02em}
+  .fr-trava p{color:var(--muted);margin:14px auto 26px;max-width:560px}
+
+  .pz-filtros{display:flex;flex-direction:column;gap:10px}
+  .pz-filtros label{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:15px;cursor:pointer;padding:10px 12px;border:1px solid var(--soft);background:#fff}
+  .pz-filtros input{width:18px;height:18px;margin:2px 0 0;accent-color:#1B2A26;flex:none}
+  .pz-filtros small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+  .pz-lista{list-style:none;margin:0;padding:0}
+  .pz-lista li{display:grid;grid-template-columns:92px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid rgba(230,201,135,.15)}
+  .pz-data b{display:block;font:800 22px/1 var(--sans);color:#E6C987}
+  .pz-data span{display:block;font-size:12px;color:var(--soft);margin-top:4px;text-transform:uppercase;letter-spacing:.08em}
+  .pz-txt b{display:block;font-weight:700;color:var(--cream);font-size:16px}
+  .pz-txt small{display:block;color:var(--soft);font-size:14px;line-height:1.5;margin-top:3px}
+  .pz-lista li.passou{opacity:.4}
+  .pz-lista li.prox{background:rgba(230,201,135,.1);margin:0 -14px;padding:16px 14px;border-left:3px solid var(--gold)}
+  .pz-selo{display:inline-block;font:700 10px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:#E6C987;padding:2px 6px;margin-left:8px;vertical-align:middle}
+  .fr-res{position:static}
+</style>
+</head>
+<body data-page="ferramentas">
+
+<div id="site-header"></div>
+
+<main id="conteudo">
+  <section class="fr-hero">
+    <div class="wrap">
+      <p class="eyebrow"><a href="tools/" style="text-decoration:none"><span data-show="pt">Ferramentas grátis</span><span data-show="en">Free tools</span></a></p>
+      <h1><span data-show="pt">Calendário de prazos do IRS para 2027</span><span data-show="en">IRS deadline calendar for 2027</span></h1>
+      <p class="lead"><span data-show="pt">Marque o tipo da sua empresa e veja só as datas que valem para você. Depois, coloque todas na sua agenda com um clique.</span><span data-show="en">Pick your type of business and see only the dates that apply to you. Then add them all to your calendar in one click.</span></p>
+    </div>
+  </section>
+  <div class="wrap fr-grid">
+    <div class="fr-card">
+      <h2><span data-show="pt">Sua situação</span><span data-show="en">Your situation</span></h2>
+      <div class="pz-filtros" id="filtros"></div>
+      <p class="fr-legal"><span data-show="pt">Datas federais, já ajustadas para fins de semana e feriados. Prazos estaduais não estão incluídos. Não é orientação fiscal.</span><span data-show="en">Federal dates, already adjusted for weekends and holidays. State deadlines are not included. Not tax advice.</span></p>
+    </div>
+    <aside class="fr-res" id="res" aria-live="polite"></aside>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script>
+window.PAGE_DICT = {
+  pt: { page_title: "Calendário de prazos do IRS · Aurea Financial" },
+  en: { page_title: "IRS deadline calendar · Aurea Financial" }
+};
+</script>
+<script src="main.js"></script>
+<script src="tools/taxas.js"></script>
+<script src="tools/lancamentos.js"></script>
+<script>
+(function () {
+  if (window.TOOL_TRAVADA && TOOL_TRAVADA("prazos")) return;
+  const WA = "13259565160";
+  const $ = id => document.getElementById(id);
+  const lang = () => document.documentElement.lang === "en" ? "en" : "pt";
+  const usd = v => "$" + Math.round(v).toLocaleString("en-US");
+  const num = s => +String(s || "").replace(/[^0-9.]/g, "") || 0;
+  function evento(n, p) { try { if (window.gtag) gtag("event", n, p); } catch (e) {} }
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  const TIPOS = [
+    ["pf", "Pessoa física", "Individual", "Todo mundo que declara imposto", "Everyone who files a tax return"],
+    ["autonomo", "Autônomo ou LLC de um sócio", "Self-employed or single-member LLC", "Recebe 1099 ou tem empresa sem sócios", "You get 1099s or own a business alone"],
+    ["scorp", "S-Corp", "S-Corp", "Empresa que escolheu ser S-Corp (Form 2553)", "A business that elected S-Corp status (Form 2553)"],
+    ["func", "Tem funcionários", "Has employees", "Paga salário com folha de pagamento (W-2)", "Runs payroll (W-2 wages)"],
+    ["terc", "Paga terceirizados", "Pays contractors", "Pagou US$ 2.000 ou mais a alguém sem folha em 2026", "Paid someone $2,000 or more outside payroll in 2026"]
+  ];
+  // [data, tipos que usam, título pt, texto pt, título en, texto en]
+  const P = [
+    ["2027-01-15", ["autonomo", "scorp"], "Estimated tax: 4ª parcela de 2026", "Último pagamento trimestral do imposto de 2026.", "Estimated tax: 4th payment for 2026", "Last quarterly payment for 2026 taxes."],
+    ["2027-02-01", ["func", "scorp"], "W-2 para funcionários e para a SSA", "Também o Form 941 do 4º trimestre e o Form 940 (desemprego federal).", "W-2s to employees and the SSA", "Also Form 941 for Q4 and Form 940 (federal unemployment)."],
+    ["2027-02-01", ["terc"], "1099-NEC para terceirizados e para o IRS", "Para quem recebeu US$ 2.000 ou mais em 2026. Peça o W-9 antes.", "1099-NECs to contractors and the IRS", "For anyone paid $2,000 or more in 2026. Collect W-9s first."],
+    ["2027-03-15", ["scorp"], "Declaração da S-Corp (Form 1120-S)", "Ou o pedido de extensão (Form 7004). Os sócios recebem o K-1.", "S-Corp tax return (Form 1120-S)", "Or the extension request (Form 7004). Owners get their K-1s."],
+    ["2027-04-15", ["pf", "autonomo", "scorp", "func", "terc"], "Declaração pessoal de 2026 (Form 1040)", "Inclui o Schedule C de quem é autônomo ou LLC de um sócio. Também é o prazo para pagar o imposto que faltar.", "2026 personal tax return (Form 1040)", "Includes Schedule C for the self-employed and single-member LLCs. Also the deadline to pay any tax due."],
+    ["2027-04-15", ["pf", "autonomo", "scorp", "func", "terc"], "Extensão da declaração pessoal (Form 4868)", "Dá mais tempo para entregar, até 15/10, mas não para pagar. Último dia para contribuir na IRA de 2026.", "Personal extension (Form 4868)", "More time to file, until Oct 15, but not to pay. Last day for 2026 IRA contributions."],
+    ["2027-04-15", ["autonomo", "scorp"], "Estimated tax: 1ª parcela de 2027", "", "Estimated tax: 1st payment for 2027", ""],
+    ["2027-04-30", ["func", "scorp"], "Form 941 do 1º trimestre", "Relatório trimestral da folha de pagamento.", "Form 941 for Q1", "Quarterly payroll report."],
+    ["2027-06-15", ["autonomo", "scorp"], "Estimated tax: 2ª parcela de 2027", "", "Estimated tax: 2nd payment for 2027", ""],
+    ["2027-08-02", ["func", "scorp"], "Form 941 do 2º trimestre", "", "Form 941 for Q2", ""],
+    ["2027-09-15", ["autonomo", "scorp"], "Estimated tax: 3ª parcela de 2027", "", "Estimated tax: 3rd payment for 2027", ""],
+    ["2027-09-15", ["scorp"], "Declaração da S-Corp com extensão", "Prazo final para quem pediu extensão em março.", "Extended S-Corp return", "Final deadline if you filed an extension in March."],
+    ["2027-10-15", ["pf", "autonomo", "scorp", "func", "terc"], "Declaração pessoal com extensão", "Prazo final para quem pediu extensão em abril.", "Extended personal return", "Final deadline if you filed an extension in April."],
+    ["2027-11-01", ["func", "scorp"], "Form 941 do 3º trimestre", "", "Form 941 for Q3", ""],
+    ["2028-01-18", ["autonomo", "scorp"], "Estimated tax: 4ª parcela de 2027", "", "Estimated tax: 4th payment for 2027", ""]
+  ];
+  const CH = "aurea_prazos_tipos";
+  let sel = ["pf", "autonomo"];
+  try { const s = JSON.parse(localStorage.getItem(CH) || "null"); if (Array.isArray(s)) sel = s; } catch (e) {}
+  let usou = false;
+
+  function filtros() {
+    const l = lang();
+    $("filtros").innerHTML = TIPOS.map(([k, pt, en, dpt, den]) => `<label><input type="checkbox" data-k="${k}"${sel.includes(k) ? " checked" : ""}><span>${l === "en" ? en : pt}<small>${l === "en" ? den : dpt}</small></span></label>`).join("");
+    $("filtros").querySelectorAll("input").forEach(c => c.onchange = () => {
+      sel = [...$("filtros").querySelectorAll("input:checked")].map(x => x.dataset.k);
+      try { localStorage.setItem(CH, JSON.stringify(sel)); } catch (e) {}
+      if (!usou) { usou = true; evento("ferramenta_usada", { ferramenta: "prazos" }); }
+      lista();
+    });
+  }
+
+  const fmt = (iso, l) => { const d = new Date(iso + "T12:00:00Z");
+    return { dia: d.toLocaleDateString(l === "en" ? "en-US" : "pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" }),
+             sem: d.toLocaleDateString(l === "en" ? "en-US" : "pt-BR", { weekday: "short", year: "numeric", timeZone: "UTC" }).replace(".", "") }; };
+
+  function lista() {
+    const l = lang();
+    const vis = P.filter(p => p[1].some(t => sel.includes(t)));
+    const prox = vis.find(p => p[0] >= hoje);
+    const futuras = vis.filter(p => p[0] >= hoje);
+    const msg = l === "en" ? "Hi! I used the IRS deadline calendar on Aurea's website and I'd like help so I never miss a date." : "Olá! Usei o calendário de prazos do IRS no site da Aurea e quero ajuda para não perder nenhuma data.";
+    $("res").innerHTML = !vis.length
+      ? `<p class="rot">${l === "en" ? "Your deadlines" : "Seus prazos"}</p><p class="vazio">${l === "en" ? "Pick at least one option." : "Marque pelo menos uma opção."}</p>`
+      : `<p class="rot">${l === "en" ? "Your deadlines" : "Seus prazos"}</p>
+      <ul class="pz-lista">${vis.map(p => { const f = fmt(p[0], l), t = l === "en" ? p[4] : p[2], d = l === "en" ? p[5] : p[3];
+        return `<li class="${p[0] < hoje ? "passou" : ""}${p === prox ? " prox" : ""}"><div class="pz-data"><b>${f.dia}</b><span>${f.sem}</span></div>
+          <div class="pz-txt"><b>${t}${p === prox ? `<span class="pz-selo">${l === "en" ? "Next" : "Próximo"}</span>` : ""}</b>${d ? `<small>${d}</small>` : ""}</div></li>`; }).join("")}</ul>
+      <div class="fr-acoes">${futuras.length ? `<button type="button" class="btn btn-cream" id="ics">${l === "en" ? "Add all to my calendar" : "Adicionar todos à agenda"}</button>` : ""}</div>
+      <div class="fr-cta">
+        <h3>${l === "en" ? "Let Aurea keep track of the dates" : "Deixe a Aurea cuidar das datas"}</h3>
+        <p>${l === "en" ? "Our clients get reminders, and we prepare the forms before each deadline." : "Os clientes da Aurea recebem os avisos e a gente prepara os formulários antes de cada prazo."}</p>
+        <div class="fr-acoes">
+          <a class="btn btn-cream" id="waBtn" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${l === "en" ? "Talk on WhatsApp" : "Falar no WhatsApp"}</a>
+          <a class="btn btn-line" id="taxBtn" href="orcamento-impostos.html">${l === "en" ? "Get a tax prep quote" : "Orçamento do imposto"}</a>
+        </div>
+      </div>`;
+    const b = $("ics"); if (b) b.onclick = () => ics(futuras, l);
+    const w = $("waBtn"); if (w) w.onclick = () => evento("generate_lead", { method: "ferramenta_prazos" });
+    const t = $("taxBtn"); if (t) t.onclick = () => evento("generate_lead", { method: "ferramenta_prazos_taxform" });
+  }
+
+  function ics(lst, l) {
+    const d8 = iso => iso.replace(/-/g, "");
+    const prox = iso => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10).replace(/-/g, ""); };
+    const esc = s => s.replace(/[,;]/g, m => "\\" + m);
+    const agora = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    const ev = lst.map((p, i) => ["BEGIN:VEVENT", `UID:prazo-irs-${p[0]}-${i}@aureafi.com`, `DTSTAMP:${agora}`,
+      `DTSTART;VALUE=DATE:${d8(p[0])}`, `DTEND;VALUE=DATE:${prox(p[0])}`,
+      `SUMMARY:${esc(l === "en" ? p[4] : p[2])} · IRS`, `DESCRIPTION:${esc((l === "en" ? p[5] : p[3]) || "")} aureafi.com/tools/prazos`,
+      "BEGIN:VALARM", "TRIGGER:-P7D", "ACTION:DISPLAY", `DESCRIPTION:${esc(l === "en" ? p[4] : p[2])}`, "END:VALARM",
+      "END:VEVENT"].join("\r\n"));
+    const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Aurea Financial//Prazos IRS//PT", "CALSCALE:GREGORIAN", ...ev, "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([txt], { type: "text/calendar;charset=utf-8" }));
+    a.download = "prazos-irs-2027.ics"; document.body.appendChild(a); a.click(); a.remove();
+    evento("ferramenta_agenda", { ferramenta: "prazos" });
+  }
+
+  new MutationObserver(() => { filtros(); lista(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  filtros(); lista();
+})();
+</script>
+</body>
+</html>

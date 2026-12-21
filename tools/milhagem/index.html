@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>Calculadora de milhagem · Aurea Financial</title>
+<meta name="description" content="Veja quanto a milhagem do carro de trabalho abate no imposto, pela taxa do IRS. Grátis, em português e inglês, sem cadastro.">
+<meta property="og:title" content="Calculadora de milhagem · Aurea Financial">
+<meta property="og:description" content="Quanto a milhagem do carro abate no imposto. Grátis e sem cadastro.">
+<meta property="og:image" content="https://aureafi.com/img/svc2.jpg">
+<meta property="og:url" content="https://aureafi.com/tools/milhagem/">
+<link rel="canonical" href="https://aureafi.com/tools/milhagem/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .fr-hero{padding:48px 0 24px}
+  .fr-hero .eyebrow{color:var(--brown);margin-bottom:12px}
+  .fr-hero h1{font-weight:800;font-size:clamp(2rem,4.2vw,3.3rem);line-height:1.06;letter-spacing:-.03em;max-width:860px}
+  .fr-hero .lead{margin-top:16px;font-size:clamp(1.05rem,1.5vw,1.2rem);color:var(--muted);max-width:700px}
+  .fr-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:32px;align-items:start;padding:24px 0 72px}
+  .fr-card{background:var(--cream-2);border-top:3px solid var(--gold);padding:28px 26px}
+  .fr-card h2{font-size:20px;font-weight:700;margin-bottom:18px}
+  .fr-campo{margin-bottom:18px}
+  .fr-campo label,.fr-campo .rot{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+  .fr-campo small{display:block;color:var(--muted);font-size:13px;margin-top:5px;line-height:1.45}
+  .fr-campo input,.fr-campo select{width:100%;font:500 17px var(--sans);padding:12px 14px;border:1px solid var(--soft);background:#fff;color:var(--ink);border-radius:0}
+  .fr-campo input::placeholder{color:#B9B2A6;font-style:italic;font-weight:400}
+  .fr-campo input:focus,.fr-campo select:focus{outline:2px solid var(--gold);outline-offset:1px}
+  .fr-dinheiro{position:relative}
+  .fr-dinheiro span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+  .fr-dinheiro input{padding-left:30px;margin:0 !important}
+  .fr-campo input,.fr-campo select{margin:0 !important}
+  .fr-anos{display:flex;gap:8px}
+  .fr-anos button{flex:1;font:600 15px var(--sans);padding:11px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+  .fr-anos button.on{background:var(--ink);color:var(--cream)}
+  .fr-res{background:var(--ink);color:var(--cream);padding:30px 28px;position:sticky;top:120px}
+  .fr-res .rot{color:var(--soft);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+  .fr-res .grande{font:800 clamp(2.4rem,5vw,3.4rem)/1.05 var(--sans);color:#E6C987;margin:8px 0 4px;letter-spacing:-.02em}
+  .fr-res .sub{color:var(--soft);font-size:15px}
+  .fr-res .vazio{color:var(--soft);font-size:16px;padding:20px 0}
+  .fr-datas{list-style:none;margin:22px 0 0;border-top:1px solid rgba(230,201,135,.25)}
+  .fr-datas li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid rgba(230,201,135,.15);font-size:16px}
+  .fr-datas li.pago{color:#8E958F;text-decoration:line-through}
+  .fr-datas b{color:#E6C987;font-weight:700;white-space:nowrap}
+  .fr-dica{margin-top:20px;background:rgba(230,201,135,.1);border-left:3px solid var(--gold);padding:14px 16px;font-size:15px;line-height:1.55}
+  .fr-dica b{color:#E6C987}
+  .fr-detalhe{margin-top:18px;font-size:14px;color:var(--soft)}
+  .fr-detalhe summary{cursor:pointer;font-weight:600;color:var(--cream)}
+  .fr-detalhe table{width:100%;margin-top:10px;border-collapse:collapse}
+  .fr-detalhe td{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .fr-detalhe td:last-child{text-align:right;white-space:nowrap}
+  .fr-acoes{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+  .fr-acoes .btn{text-align:center}
+  .fr-res .btn-line{color:var(--cream);border-color:var(--cream)}
+  .fr-res .btn-line:hover{background:var(--cream);color:var(--ink)}
+  .fr-aviso-estado{margin-top:14px;font-size:14px;color:#E6C987}
+  .fr-cta{margin-top:26px;padding-top:22px;border-top:1px solid rgba(230,201,135,.25)}
+  .fr-cta h3{font:600 22px/1.25 var(--serif);color:var(--cream);margin-bottom:6px}
+  .fr-cta p{color:var(--soft);font-size:15px}
+  .fr-legal{font-size:13px;color:var(--muted);line-height:1.55;margin-top:14px}
+  .fr-sec{padding:0 0 80px}
+  .fr-sec h2{font-weight:800;font-size:clamp(1.5rem,2.6vw,2.1rem);letter-spacing:-.02em;margin-bottom:14px}
+  .fr-sec p{color:#3E453F;max-width:760px;margin-bottom:12px}
+  .fr-sec ul{max-width:760px;margin:0 0 12px 20px;color:#3E453F}
+  @media (max-width:900px){ .fr-grid{grid-template-columns:1fr} .fr-res{position:static} }
+  .fr-trava{padding:80px 0 120px;text-align:center}
+  .fr-trava h1{font-weight:800;font-size:clamp(1.8rem,3.6vw,2.8rem);letter-spacing:-.02em}
+  .fr-trava p{color:var(--muted);margin:14px auto 26px;max-width:560px}
+</style>
+</head>
+<body data-page="ferramentas">
+
+<div id="site-header"></div>
+
+<main id="conteudo">
+  <section class="fr-hero">
+    <div class="wrap">
+      <p class="eyebrow"><a href="tools/" style="text-decoration:none"><span data-show="pt">Ferramentas grátis</span><span data-show="en">Free tools</span></a></p>
+      <h1><span data-show="pt">Quanto a milhagem do carro abate no imposto?</span><span data-show="en">How much does your mileage save on taxes?</span></h1>
+      <p class="lead"><span data-show="pt">Coloque quantas milhas você roda a trabalho e veja a dedução pela taxa do IRS e quanto isso pode economizar de imposto.</span><span data-show="en">Enter how many miles you drive for work and see the deduction at the IRS rate and how much tax it may save.</span></p>
+    </div>
+  </section>
+  <div class="wrap fr-grid">
+    <form class="fr-card" onsubmit="return false">
+      <h2><span data-show="pt">Suas milhas</span><span data-show="en">Your miles</span></h2>
+      <div class="fr-campo">
+        <span class="rot"><span data-show="pt">Ano</span><span data-show="en">Year</span></span>
+        <div class="fr-anos" id="anos"></div>
+      </div>
+      <div class="fr-campo">
+        <label for="semana"><span data-show="pt">Milhas de trabalho por semana</span><span data-show="en">Work miles per week</span></label>
+        <input id="semana" inputmode="decimal" autocomplete="off">
+        <small><span data-show="pt">Ex.: 60 milhas por dia × 5 dias = 300 por semana. Conte só as viagens de trabalho.</span><span data-show="en">E.g. 60 miles a day × 5 days = 300 a week. Count only work trips.</span></small>
+      </div>
+      <div class="fr-campo">
+        <label for="semanas"><span data-show="pt">Semanas trabalhadas no ano</span><span data-show="en">Weeks worked in the year</span></label>
+        <input id="semanas" inputmode="numeric" value="48" autocomplete="off">
+        <small><span data-show="pt">Desconte férias e semanas paradas. 48 é um bom padrão.</span><span data-show="en">Leave out vacations and slow weeks. 48 is a good default.</span></small>
+      </div>
+      <p class="fr-legal" id="taxaInfo"></p>
+      <p class="fr-legal"><span data-show="pt">Estimativa para fins educativos. Não é orientação fiscal.</span><span data-show="en">Estimate for educational purposes only. Not tax advice.</span></p>
+    </form>
+    <aside class="fr-res" id="res" aria-live="polite"></aside>
+  </div>
+
+  <section class="fr-sec">
+    <div class="wrap">
+      <div data-show="pt">
+        <h2>O que conta como milha de trabalho</h2>
+        <ul>
+          <li>Ir de um cliente a outro, a uma obra, a um fornecedor ou ao banco para a empresa.</li>
+          <li>Sair do escritório em casa (home office principal) para um cliente.</li>
+          <li><b>Não conta:</b> o trajeto de casa para um local fixo de trabalho, nem viagens pessoais.</li>
+        </ul>
+        <p><b>Guarde um registro:</b> data, destino, motivo e milhas de cada viagem. Sem registro, o IRS pode negar a dedução numa auditoria. Um aplicativo de milhagem ou uma planilha simples resolve.</p>
+        <p>A taxa padrão do IRS já inclui gasolina, manutenção, seguro e depreciação. Por isso, quem usa a milhagem não deduz esses gastos do carro à parte. Pedágio e estacionamento de trabalho podem ser deduzidos além da milhagem.</p>
+      </div>
+      <div data-show="en">
+        <h2>What counts as a work mile</h2>
+        <ul>
+          <li>Driving from one client to another, to a job site, to a supplier or to the bank for the business.</li>
+          <li>Leaving your home office (if it's your main place of business) to see a client.</li>
+          <li><b>Doesn't count:</b> commuting from home to a regular workplace, or personal trips.</li>
+        </ul>
+        <p><b>Keep a log:</b> date, destination, purpose and miles for each trip. Without one, the IRS can deny the deduction in an audit. A mileage app or a simple spreadsheet works.</p>
+        <p>The IRS standard rate already covers gas, maintenance, insurance and depreciation, so if you use it you don't deduct those car costs separately. Work tolls and parking can be deducted on top of the mileage.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+
+<script>
+window.PAGE_DICT = {
+  pt: { page_title: "Calculadora de milhagem · Aurea Financial" },
+  en: { page_title: "Mileage calculator · Aurea Financial" }
+};
+</script>
+<script src="main.js"></script>
+<script src="tools/taxas.js"></script>
+<script src="tools/lancamentos.js"></script>
+<script>
+(function () {
+  if (window.TOOL_TRAVADA && TOOL_TRAVADA("milhagem")) return;
+  const WA = "13259565160";
+  const $ = id => document.getElementById(id);
+  const lang = () => document.documentElement.lang === "en" ? "en" : "pt";
+  const usd = v => "$" + Math.round(v).toLocaleString("en-US");
+  const num = s => +String(s || "").replace(/[^0-9.]/g, "") || 0;
+  function evento(n, p) { try { if (window.gtag) gtag("event", n, p); } catch (e) {} }
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  const M = window.MILHAGEM, F = window.TAXAS_FIXAS;
+  const anos = Object.keys(M).map(Number).sort();
+  let ano = +hoje.slice(0, 4) - (+hoje.slice(5, 7) <= 10 ? 1 : 0);  /* jan–out: o ano que está sendo declarado */
+  if (!anos.includes(ano)) ano = anos[0];
+  let usou = false;
+  const se = F.se_fator * (F.se_ss + F.se_medicare);   /* ~14,1% de self-employment tax */
+
+  function botoesAno() {
+    $("anos").innerHTML = anos.map(a => `<button type="button" class="${a === ano ? "on" : ""}" data-a="${a}">${a}${M[a].estimativa ? "*" : ""}</button>`).join("");
+    $("anos").querySelectorAll("button").forEach(b => b.onclick = () => { ano = +b.dataset.a; botoesAno(); calcula(true); });
+  }
+
+  function calcula(usuario) {
+    const l = lang(), m = M[ano];
+    const taxa = (m.jan_jun + m.jul_dez) / 2;
+    $("taxaInfo").textContent = m.jan_jun === m.jul_dez
+      ? (l === "en" ? `Rate for ${ano}: ${(m.jan_jun * 100).toFixed(1)}¢ per mile` : `Taxa de ${ano}: ${(m.jan_jun * 100).toFixed(1).replace(".", ",")}¢ por milha`) + (m.estimativa ? (l === "en" ? " (*estimate: the IRS hasn't announced the official rate yet)." : " (*estimativa: o IRS ainda não anunciou a taxa oficial).") : ".")
+      : (l === "en" ? `Rates for ${ano}: ${(m.jan_jun * 100).toFixed(1)}¢ per mile from January to June and ${(m.jul_dez * 100).toFixed(0)}¢ from July to December. We split your miles evenly between the two halves.` : `Taxas de ${ano}: ${(m.jan_jun * 100).toFixed(1).replace(".", ",")}¢ por milha de janeiro a junho e ${(m.jul_dez * 100).toFixed(0)}¢ de julho a dezembro. Dividimos suas milhas igualmente entre os dois semestres.`);
+    const sem = num($("semana").value), n = Math.min(52, num($("semanas").value));
+    const res = $("res");
+    if (!sem || !n) {
+      res.innerHTML = `<p class="rot">${l === "en" ? "Your deduction" : "Sua dedução"}</p><p class="vazio">${l === "en" ? "Enter your work miles per week." : "Coloque quantas milhas de trabalho você roda por semana."}</p>`;
+      return;
+    }
+    const milhas = sem * n, ded = milhas * taxa;
+    const min = ded * (se + 0.10), max = ded * (se + 0.22);
+    const msg = l === "en" ? "Hi! I used the mileage calculator on Aurea's website and I'd like to know more about bookkeeping for my business." : "Olá! Usei a calculadora de milhagem no site da Aurea e quero saber mais sobre o bookkeeping para a minha empresa.";
+    res.innerHTML = `<p class="rot">${l === "en" ? "Estimated deduction for " : "Dedução estimada em "}${ano}</p>
+      <p class="grande">${usd(ded)}</p>
+      <p class="sub">${milhas.toLocaleString("en-US")} ${l === "en" ? "work miles in the year" : "milhas de trabalho no ano"}</p>
+      <div class="fr-dica">${l === "en" ? `This can lower your taxes by about <b>${usd(min)} to ${usd(max)}</b>, counting self-employment tax and a 10% to 22% income tax bracket.` : `Isso pode baixar seu imposto em cerca de <b>${usd(min)} a ${usd(max)}</b>, somando o self-employment tax e uma faixa de imposto de renda de 10% a 22%.`}</div>
+      <details class="fr-detalhe"><summary>${l === "en" ? "See the math" : "Ver a conta"}</summary><table>
+        <tr><td>${l === "en" ? "Miles per week × weeks" : "Milhas por semana × semanas"}</td><td>${sem.toLocaleString("en-US")} × ${n}</td></tr>
+        <tr><td>${l === "en" ? "Average rate per mile" : "Taxa média por milha"}</td><td>$${taxa.toFixed(4).replace(/0+$/, "")}</td></tr>
+        <tr><td>${l === "en" ? "Deduction" : "Dedução"}</td><td>${usd(ded)}</td></tr>
+        <tr><td>${l === "en" ? "Self-employment tax saved (14.1%)" : "Self-employment tax economizado (14,1%)"}</td><td>${usd(ded * se)}</td></tr>
+        <tr><td>${l === "en" ? "Income tax saved (10% to 22%)" : "Imposto de renda economizado (10% a 22%)"}</td><td>${usd(ded * .10)} – ${usd(ded * .22)}</td></tr>
+      </table></details>
+      <div class="fr-cta">
+        <h3>${l === "en" ? "Never lose a deductible mile again" : "Não perca mais nenhuma milha"}</h3>
+        <p>${l === "en" ? "With Aurea's bookkeeping, your mileage and every business expense are organized all year and ready for your tax return." : "Com o bookkeeping da Aurea, sua milhagem e todas as despesas da empresa ficam organizadas o ano todo, prontas para a declaração."}</p>
+        <div class="fr-acoes">
+          <a class="btn btn-cream" id="waBtn" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${l === "en" ? "Talk on WhatsApp" : "Falar no WhatsApp"}</a>
+          <a class="btn btn-line" id="callBtn" href="bookkeeping.html">${l === "en" ? "See bookkeeping" : "Conhecer o bookkeeping"}</a>
+        </div>
+      </div>`;
+    $("waBtn").onclick = () => evento("generate_lead", { method: "ferramenta_milhagem" });
+    $("callBtn").onclick = () => evento("generate_lead", { method: "ferramenta_milhagem_bookkeeping" });
+    if (usuario && !usou) { usou = true; evento("ferramenta_usada", { ferramenta: "milhagem" }); }
+  }
+  ["semana", "semanas"].forEach(id => $(id).addEventListener("input", () => calcula(true)));
+  const ph = () => { $("semana").placeholder = (lang() === "en" ? "e.g. " : "ex.: ") + "300"; };
+  new MutationObserver(() => { ph(); botoesAno(); calcula(false); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  ph(); botoesAno(); calcula(false);
+})();
+</script>
+</body>
+</html>

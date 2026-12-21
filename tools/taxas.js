@@ -37,6 +37,12 @@ window.TAXAS = {
     vencimentos: ["2027-04-15", "2027-06-15", "2027-09-15", "2028-01-18"]
   }
 };
+// Milhagem (standard mileage rate do IRS, por milha). 2026: 72,5¢ até 30/06 e 76¢ a partir de 01/07 (Announcement 2026-11).
+// 2027: o IRS ainda não anunciou; usamos 76¢ como estimativa até sair o valor oficial (normalmente no fim de dezembro).
+window.MILHAGEM = {
+  2026: { jan_jun: 0.725, jul_dez: 0.76 },
+  2027: { jan_jun: 0.76, jul_dez: 0.76, estimativa: true }
+};
 window.TAXAS_FIXAS = {
   taxas_faixas: [0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37],
   se_fator: 0.9235,
