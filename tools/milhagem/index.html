@@ -72,6 +72,12 @@
   .fr-trava{padding:80px 0 120px;text-align:center}
   .fr-trava h1{font-weight:800;font-size:clamp(1.8rem,3.6vw,2.8rem);letter-spacing:-.02em}
   .fr-trava p{color:var(--muted);margin:14px auto 26px;max-width:560px}
+  .ml-bloco{border:1px solid var(--line);background:#fff;padding:14px 14px 2px;margin-bottom:14px}
+  .ml-bloco h3{font:700 14px var(--sans);letter-spacing:.04em;margin:0 0 10px;color:var(--brown)}
+  .ml-bloco h3 span{font-weight:500;color:var(--muted)}
+  .ml-par{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ml-par .fr-campo{margin-bottom:12px}
+  .ml-par label{font-size:14px !important}
 </style>
 </head>
 <body data-page="ferramentas">
@@ -93,16 +99,7 @@
         <span class="rot"><span data-show="pt">Ano</span><span data-show="en">Year</span></span>
         <div class="fr-anos" id="anos"></div>
       </div>
-      <div class="fr-campo">
-        <label for="semana"><span data-show="pt">Milhas de trabalho por semana</span><span data-show="en">Work miles per week</span></label>
-        <input id="semana" inputmode="decimal" autocomplete="off">
-        <small><span data-show="pt">Ex.: 60 milhas por dia × 5 dias = 300 por semana. Conte só as viagens de trabalho.</span><span data-show="en">E.g. 60 miles a day × 5 days = 300 a week. Count only work trips.</span></small>
-      </div>
-      <div class="fr-campo">
-        <label for="semanas"><span data-show="pt">Semanas trabalhadas no ano</span><span data-show="en">Weeks worked in the year</span></label>
-        <input id="semanas" inputmode="numeric" value="48" autocomplete="off">
-        <small><span data-show="pt">Desconte férias e semanas paradas. 48 é um bom padrão.</span><span data-show="en">Leave out vacations and slow weeks. 48 is a good default.</span></small>
-      </div>
+      <div id="blocos"></div>
       <p class="fr-legal" id="taxaInfo"></p>
       <p class="fr-legal"><span data-show="pt">Estimativa para fins educativos. Não é orientação fiscal.</span><span data-show="en">Estimate for educational purposes only. Not tax advice.</span></p>
     </form>
@@ -165,22 +162,47 @@ window.PAGE_DICT = {
 
   function botoesAno() {
     $("anos").innerHTML = anos.map(a => `<button type="button" class="${a === ano ? "on" : ""}" data-a="${a}">${a}${M[a].estimativa ? "*" : ""}</button>`).join("");
-    $("anos").querySelectorAll("button").forEach(b => b.onclick = () => { ano = +b.dataset.a; botoesAno(); calcula(true); });
+    $("anos").querySelectorAll("button").forEach(b => b.onclick = () => { ano = +b.dataset.a; botoesAno(); blocos(); calcula(true); });
+  }
+
+  /* valores digitados ficam guardados para não sumir ao trocar ano ou idioma */
+  const V = { s1: "", w1: "24", s2: "", w2: "24", s0: "", w0: "48" };
+  const cent = (v, l) => { const t = (v * 100).toFixed(1).replace(/\.0$/, ""); return (l === "en" ? t : t.replace(".", ",")) + "¢"; };
+  function blocos() {
+    const l = lang(), m = M[ano], dois = m.jan_jun !== m.jul_dez;
+    const ex = l === "en" ? "e.g. " : "ex.: ";
+    const par = (k, ph) => `<div class="ml-par">
+        <div class="fr-campo"><label for="m_s${k}">${l === "en" ? "Work miles per week" : "Milhas de trabalho por semana"}</label><input id="m_s${k}" data-v="s${k}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${V["s" + k]}"></div>
+        <div class="fr-campo"><label for="m_w${k}">${l === "en" ? "Weeks worked" : "Semanas trabalhadas"}</label><input id="m_w${k}" data-v="w${k}" inputmode="numeric" autocomplete="off" value="${V["w" + k]}"></div></div>`;
+    $("blocos").innerHTML = dois
+      ? `<div class="ml-bloco"><h3>${l === "en" ? "January to June" : "Janeiro a junho"} <span>· ${cent(m.jan_jun, l)} ${l === "en" ? "per mile" : "por milha"}</span></h3>${par(1, ex + "300")}</div>
+         <div class="ml-bloco"><h3>${l === "en" ? "July to December" : "Julho a dezembro"} <span>· ${cent(m.jul_dez, l)} ${l === "en" ? "per mile" : "por milha"}</span></h3>${par(2, V.s1 ? (l === "en" ? "same: " : "igual: ") + V.s1 : ex + "300")}</div>
+         <small class="fr-legal" style="display:block;margin:-4px 0 14px">${l === "en" ? "Ex.: 60 miles a day × 5 days = 300 a week. Count only work trips. Leave July to December blank if it's the same as January to June." : "Ex.: 60 milhas por dia × 5 dias = 300 por semana. Conte só as viagens de trabalho. Deixe julho a dezembro em branco se for igual a janeiro a junho."}</small>`
+      : `<div class="ml-bloco"><h3>${l === "en" ? "The whole year" : "O ano inteiro"} <span>· ${cent(m.jan_jun, l)}${m.estimativa ? "*" : ""} ${l === "en" ? "per mile" : "por milha"}</span></h3>${par(0, ex + "300")}</div>
+         <small class="fr-legal" style="display:block;margin:-4px 0 14px">${l === "en" ? "Ex.: 60 miles a day × 5 days = 300 a week. Leave out vacations and slow weeks." : "Ex.: 60 milhas por dia × 5 dias = 300 por semana. Desconte férias e semanas paradas."}</small>`;
+    $("blocos").querySelectorAll("input").forEach(i => i.addEventListener("input", () => {
+      V[i.dataset.v] = i.value;
+      if (i.dataset.v === "s1" && $("m_s2") && !V.s2) $("m_s2").placeholder = i.value ? (lang() === "en" ? "same: " : "igual: ") + i.value : (lang() === "en" ? "e.g. " : "ex.: ") + "300";
+      calcula(true);
+    }));
   }
 
   function calcula(usuario) {
-    const l = lang(), m = M[ano];
-    const taxa = (m.jan_jun + m.jul_dez) / 2;
-    $("taxaInfo").textContent = m.jan_jun === m.jul_dez
-      ? (l === "en" ? `Rate for ${ano}: ${(m.jan_jun * 100).toFixed(1)}¢ per mile` : `Taxa de ${ano}: ${(m.jan_jun * 100).toFixed(1).replace(".", ",")}¢ por milha`) + (m.estimativa ? (l === "en" ? " (*estimate: the IRS hasn't announced the official rate yet)." : " (*estimativa: o IRS ainda não anunciou a taxa oficial).") : ".")
-      : (l === "en" ? `Rates for ${ano}: ${(m.jan_jun * 100).toFixed(1)}¢ per mile from January to June and ${(m.jul_dez * 100).toFixed(0)}¢ from July to December. We split your miles evenly between the two halves.` : `Taxas de ${ano}: ${(m.jan_jun * 100).toFixed(1).replace(".", ",")}¢ por milha de janeiro a junho e ${(m.jul_dez * 100).toFixed(0)}¢ de julho a dezembro. Dividimos suas milhas igualmente entre os dois semestres.`);
-    const sem = num($("semana").value), n = Math.min(52, num($("semanas").value));
+    const l = lang(), m = M[ano], dois = m.jan_jun !== m.jul_dez;
+    $("taxaInfo").textContent = m.estimativa ? (l === "en" ? "*Estimate: the IRS hasn't announced the official rate yet." : "*Estimativa: o IRS ainda não anunciou a taxa oficial.") : "";
+    let partes;
+    if (dois) {
+      const s1 = num(V.s1), s2 = V.s2.trim() === "" ? s1 : num(V.s2);
+      partes = [[l === "en" ? "January to June" : "Janeiro a junho", s1, Math.min(26, num(V.w1)), m.jan_jun],
+                [l === "en" ? "July to December" : "Julho a dezembro", s2, Math.min(26, num(V.w2)), m.jul_dez]];
+    } else partes = [[l === "en" ? "The whole year" : "O ano inteiro", num(V.s0), Math.min(52, num(V.w0)), m.jan_jun]];
     const res = $("res");
-    if (!sem || !n) {
+    const milhas = partes.reduce((t, p) => t + p[1] * p[2], 0);
+    if (!milhas) {
       res.innerHTML = `<p class="rot">${l === "en" ? "Your deduction" : "Sua dedução"}</p><p class="vazio">${l === "en" ? "Enter your work miles per week." : "Coloque quantas milhas de trabalho você roda por semana."}</p>`;
       return;
     }
-    const milhas = sem * n, ded = milhas * taxa;
+    const ded = partes.reduce((t, p) => t + p[1] * p[2] * p[3], 0);
     const min = ded * (se + 0.10), max = ded * (se + 0.22);
     const msg = l === "en" ? "Hi! I used the mileage calculator on Aurea's website and I'd like to know more about bookkeeping for my business." : "Olá! Usei a calculadora de milhagem no site da Aurea e quero saber mais sobre o bookkeeping para a minha empresa.";
     res.innerHTML = `<p class="rot">${l === "en" ? "Estimated deduction for " : "Dedução estimada em "}${ano}</p>
@@ -188,8 +210,7 @@ window.PAGE_DICT = {
       <p class="sub">${milhas.toLocaleString("en-US")} ${l === "en" ? "work miles in the year" : "milhas de trabalho no ano"}</p>
       <div class="fr-dica">${l === "en" ? `This can lower your taxes by about <b>${usd(min)} to ${usd(max)}</b>, counting self-employment tax and a 10% to 22% income tax bracket.` : `Isso pode baixar seu imposto em cerca de <b>${usd(min)} a ${usd(max)}</b>, somando o self-employment tax e uma faixa de imposto de renda de 10% a 22%.`}</div>
       <details class="fr-detalhe"><summary>${l === "en" ? "See the math" : "Ver a conta"}</summary><table>
-        <tr><td>${l === "en" ? "Miles per week × weeks" : "Milhas por semana × semanas"}</td><td>${sem.toLocaleString("en-US")} × ${n}</td></tr>
-        <tr><td>${l === "en" ? "Average rate per mile" : "Taxa média por milha"}</td><td>$${taxa.toFixed(4).replace(/0+$/, "")}</td></tr>
+        ${partes.filter(p => p[1] && p[2]).map(p => `<tr><td>${p[0]}: ${p[1].toLocaleString("en-US")} × ${p[2]} ${l === "en" ? "wks" : "sem."} × ${cent(p[3], l)}</td><td>${usd(p[1] * p[2] * p[3])}</td></tr>`).join("")}
         <tr><td>${l === "en" ? "Deduction" : "Dedução"}</td><td>${usd(ded)}</td></tr>
         <tr><td>${l === "en" ? "Self-employment tax saved (14.1%)" : "Self-employment tax economizado (14,1%)"}</td><td>${usd(ded * se)}</td></tr>
         <tr><td>${l === "en" ? "Income tax saved (10% to 22%)" : "Imposto de renda economizado (10% a 22%)"}</td><td>${usd(ded * .10)} – ${usd(ded * .22)}</td></tr>
@@ -206,10 +227,9 @@ window.PAGE_DICT = {
     $("callBtn").onclick = () => evento("generate_lead", { method: "ferramenta_milhagem_bookkeeping" });
     if (usuario && !usou) { usou = true; evento("ferramenta_usada", { ferramenta: "milhagem" }); }
   }
-  ["semana", "semanas"].forEach(id => $(id).addEventListener("input", () => calcula(true)));
-  const ph = () => { $("semana").placeholder = (lang() === "en" ? "e.g. " : "ex.: ") + "300"; };
-  new MutationObserver(() => { ph(); botoesAno(); calcula(false); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-  ph(); botoesAno(); calcula(false);
+
+  new MutationObserver(() => { botoesAno(); blocos(); calcula(false); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  botoesAno(); blocos(); calcula(false);
 })();
 </script>
 </body>
