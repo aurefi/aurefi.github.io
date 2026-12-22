@@ -597,14 +597,14 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     idioma: null, painel: "all", numeros: "auto",
     aviso_pend_portal: true, aviso_pend_whats: false, aviso_pend_email: false, aviso_rel_portal: true, aviso_rel_whats: false, aviso_rel_email: false, pend_lembrete: 0,
     contato2: false, contato2_nome: null, contato2_email: null, contato2_whats: null,
-    resumo: "mensal", contas: true, contas_dias: 7, invoices: true, impostos: true, retirada: false, retirada_limite: null,
+    resumo: "mensal", contas: true, contas_dias: 7, invoices: true, impostos: true, retirada: false, retirada_limite: null, retirada_rollover: false,
     relatorios: "juntos"
   };
   // Cada cartão salva só os próprios campos
   const CFG_CARDS = {
     geral: ["idioma", "painel", "numeros"],
     avisos: ["aviso_pend_portal", "aviso_pend_whats", "aviso_pend_email", "aviso_rel_portal", "aviso_rel_whats", "aviso_rel_email", "pend_lembrete", "contato2", "contato2_nome", "contato2_email", "contato2_whats"],
-    estella: ["resumo", "contas", "contas_dias", "invoices", "impostos", "retirada", "retirada_limite"],
+    estella: ["resumo", "contas", "contas_dias", "invoices", "impostos", "retirada", "retirada_limite", "retirada_rollover"],
     rel: ["relatorios"]
   };
   let cfg = Object.assign({}, CFG_PADRAO), cfgEd = Object.assign({}, CFG_PADRAO), cfgSalvo = false, cfgOk = false, cfgEm = null, cfgMsg = {};
@@ -644,17 +644,23 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       const meses = [...new Set(Object.keys(fin).concat(Object.keys(par)))].sort(), mes = meses[meses.length - 1];
       const d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() - 2);
       if (!mes || mes < `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}`) return [];   // só o mês recente (até 2 meses atrás)
-      const parcial = fin[mes] == null ? par[mes] : null, x = parcial ? Math.abs(+parcial.valor) : fin[mes], lim = +cfg.retirada_limite;
-      const acima = x > lim, perto = !acima && x >= lim * 0.85, neutro = !acima && !perto, pct = Math.round(x / lim * 100);
+      const parcial = fin[mes] == null ? par[mes] : null, x = parcial ? Math.abs(+parcial.valor) : fin[mes], base = +cfg.retirada_limite;
+      // Rollover (opção do cliente): o que passou do limite no mês anterior sai do limite deste mês. A sobra não passa adiante.
+      const [py, pm] = mes.split("-").map(Number), ant = pm === 1 ? `${py - 1}-12` : `${py}-${String(pm - 1).padStart(2, "0")}`;
+      const xAnt = fin[ant] != null ? fin[ant] : par[ant] ? Math.abs(+par[ant].valor) : 0;
+      const exc = cfg.retirada_rollover ? Math.max(0, Math.round((xAnt - base) * 100) / 100) : 0, lim = Math.max(0, base - exc);
+      const acima = x > lim, perto = !acima && x >= lim * 0.85, neutro = !acima && !perto, pct = lim > 0 ? Math.round(x / lim * 100) : 100;
       const id = `auto-ret-${mes}-${acima ? "r" : perto ? "y" : "n"}`;
       let visto = null; try { visto = localStorage.getItem(`aurea_al_${folder}_${id}`); } catch (e) {}
       const [y, m] = mes.split("-").map(Number);
       let nm = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: "long" });
+      const nmAnt = new Date(pm === 1 ? py - 1 : py, (pm + 10) % 12, 1).toLocaleDateString(locale(), { month: "long" }), nmMes = nm;
       if (parcial) nm = T("al_ret_ate").replace("{m}", nm).replace("{d}", new Date(parcial.ate + "T12:00:00").toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }));
       const v = n => money(n);
       return [{ id, auto: true, neutro, pct, tipo: "retirada", nivel: acima ? "atencao" : "info", valor: -x, criado_em: mes + "-28T12:00:00Z", visto_em: neutro ? null : visto,
         titulo: acima ? T("al_ret_r_t").replace("{m}", nm) : (perto ? T("al_ret_y_t") : T("al_ret_n_t")).replace("{p}", pct).replace("{m}", nm),
-        texto: acima ? T("al_ret_r_d").replace("{x}", v(x)).replace("{d}", v(x - lim)).replace("{l}", v(lim)) : T("al_ret_y_d").replace("{x}", v(x)).replace("{l}", v(lim)).replace("{f}", v(lim - x)) }];
+        texto: (acima ? T("al_ret_r_d").replace("{x}", v(x)).replace("{d}", v(x - lim)).replace("{l}", v(lim)) : T("al_ret_y_d").replace("{x}", v(x)).replace("{l}", v(lim)).replace("{f}", v(lim - x)))
+          + (exc > 0 ? " " + T("al_ret_roll").replace("{m}", nmMes).replace("{l}", v(lim)).replace("{b}", v(base)).replace("{e}", v(exc)).replace("{p}", nmAnt) : "") }];
     } catch (e) { return []; }
   }
   const cfgMudou = c => CFG_CARDS[c].some(k => (cfgEd[k] ?? null) !== (cfg[k] ?? null));
@@ -697,7 +703,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
         + linha(T("es_contas"), T("es_contas_d"), sw("contas", T("es_contas")), cfgEd.contas ? `<div class="es-sub2">${T("es_dias")} ${seg("contas_dias", [3, 7, 14].map(n => [n, T("es_dias_n").replace("{n}", n)]))} ${T("es_dias_s")}</div>` : "")
         + linha(T("es_inv"), T("es_inv_d"), sw("invoices", T("es_inv")))
         + linha(T("es_imp"), T("es_imp_d"), sw("impostos", T("es_imp")))
-        + linha(T("es_ret"), T("es_ret_d"), sw("retirada", T("es_ret")), cfgEd.retirada ? `<div class="es-sub2">${T("es_ret_v")} <label class="es-money"><span>US$</span><input type="text" inputmode="decimal" id="es-lim" value="${escH(lim)}" placeholder="8,000" aria-label="${T("es_ret_v")}"${dis}></label></div>` : ""))
+        + linha(T("es_ret"), T("es_ret_d"), sw("retirada", T("es_ret")), cfgEd.retirada ? `<div class="es-sub2">${T("es_ret_v")} <label class="es-money"><span>US$</span><input type="text" inputmode="decimal" id="es-lim" value="${escH(lim)}" placeholder="8,000" aria-label="${T("es_ret_v")}"${dis}></label></div>`
+            + `<div class="es-sub2 es-roll">${sw("retirada_rollover", T("es_roll"))}<span><b>${T("es_roll")}</b><small>${T("es_roll_d")}</small></span></div>` : ""))
       + card("rel",
         linha(T("cf_rel"), T("cf_rel_d"), seg("relatorios", [["traduzido", T("cf_r_pt")], ["original", T("cf_r_en")], ["juntos", T("cf_r_all")]])));
   }
