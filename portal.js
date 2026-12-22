@@ -575,7 +575,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   }
 
   // ---------- Alertas do Painel (avisos sem resposta) ----------
-  let alertas = [], alTodos = [], alVerVistos = false;
+  let alertas = [], alTodos = [], alVerVistos = false, alParc = [];
   async function loadAlertas() {
     alTodos = []; alertas = [];
     const sel = "id,chave,nivel,titulo,texto,valor,vence_em,ativo_ate,criado_em,visto_em,resolvido_em";
@@ -585,6 +585,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       if (r.error) r = await busca(sel);   // coluna "tipo" ainda não criada
       if (!r.error) alTodos = (r.data || []).filter(a => !a.ativo_ate || a.ativo_ate >= hojeISO());
     } catch (e) { /* tabela ainda não criada */ }
+    alParc = [];
+    try { const p = await sb.from("retiradas_parciais").select("mes,valor,ate").eq("cliente_email", folder); if (!p.error) alParc = p.data || []; } catch (e) { /* tabela ainda não criada */ }
     await loadCfg();
     alFiltrar();
   }
@@ -636,14 +638,19 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   function alRetiradaAuto() {
     try {
       if (!cfg.retirada || !(cfg.retirada_limite > 0) || alTodos.some(a => a.tipo === "retirada")) return [];
-      const meses = Object.keys(data).filter(k => /^\d{4}-\d{2}$/.test(k) && data[k].draw != null).sort(), mes = meses[meses.length - 1];
+      // mês mais recente entre o relatório publicado (valor final) e a retirada parcial gravada pela Aurea (até uma data)
+      const fin = {}; Object.keys(data).forEach(k => { if (/^\d{4}-\d{2}$/.test(k) && data[k].draw != null) fin[k] = Math.abs(+data[k].draw); });
+      const par = {}; alParc.forEach(r => { if (r && r.mes && r.valor != null) par[r.mes] = r; });
+      const meses = [...new Set(Object.keys(fin).concat(Object.keys(par)))].sort(), mes = meses[meses.length - 1];
       const d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() - 2);
       if (!mes || mes < `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}`) return [];   // só o mês recente (até 2 meses atrás)
-      const x = Math.abs(+data[mes].draw), lim = +cfg.retirada_limite;
+      const parcial = fin[mes] == null ? par[mes] : null, x = parcial ? Math.abs(+parcial.valor) : fin[mes], lim = +cfg.retirada_limite;
       if (!(x >= lim * 0.85)) return [];
       const acima = x > lim, id = `auto-ret-${mes}-${acima ? "r" : "y"}`;
       let visto = null; try { visto = localStorage.getItem(`aurea_al_${folder}_${id}`); } catch (e) {}
-      const [y, m] = mes.split("-").map(Number), nm = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: "long" });
+      const [y, m] = mes.split("-").map(Number);
+      let nm = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: "long" });
+      if (parcial) nm = T("al_ret_ate").replace("{m}", nm).replace("{d}", new Date(parcial.ate + "T12:00:00").toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }));
       const v = n => money(n);
       return [{ id, auto: true, tipo: "retirada", nivel: acima ? "atencao" : "info", valor: -x, criado_em: mes + "-28T12:00:00Z", visto_em: visto,
         titulo: acima ? T("al_ret_r_t").replace("{m}", nm) : T("al_ret_y_t").replace("{p}", Math.round(x / lim * 100)).replace("{m}", nm),
