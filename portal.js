@@ -629,7 +629,27 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       default: return true;
     }
   }
-  function alFiltrar() { alertas = alTodos.filter(alVisivel); }
+  function alFiltrar() { alertas = alTodos.filter(alVisivel).concat(alRetiradaAuto()); }
+  // Limite de retirada automático: o portal compara as retiradas do último mês publicado com o limite das Configurações.
+  // Vermelho acima do limite, amarelo a partir de 85%. Se a Aurea publicar um recado de retirada, vale o dela.
+  // "Ok, entendi" fica guardado no navegador (não há linha no banco).
+  function alRetiradaAuto() {
+    try {
+      if (!cfg.retirada || !(cfg.retirada_limite > 0) || alTodos.some(a => a.tipo === "retirada")) return [];
+      const meses = Object.keys(data).filter(k => /^\d{4}-\d{2}$/.test(k) && data[k].draw != null).sort(), mes = meses[meses.length - 1];
+      const d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() - 2);
+      if (!mes || mes < `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}`) return [];   // só o mês recente (até 2 meses atrás)
+      const x = Math.abs(+data[mes].draw), lim = +cfg.retirada_limite;
+      if (!(x >= lim * 0.85)) return [];
+      const acima = x > lim, id = `auto-ret-${mes}-${acima ? "r" : "y"}`;
+      let visto = null; try { visto = localStorage.getItem(`aurea_al_${folder}_${id}`); } catch (e) {}
+      const [y, m] = mes.split("-").map(Number), nm = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: "long" });
+      const v = n => money(n);
+      return [{ id, auto: true, tipo: "retirada", nivel: acima ? "atencao" : "info", valor: -x, criado_em: mes + "-28T12:00:00Z", visto_em: visto,
+        titulo: acima ? T("al_ret_r_t").replace("{m}", nm) : T("al_ret_y_t").replace("{p}", Math.round(x / lim * 100)).replace("{m}", nm),
+        texto: acima ? T("al_ret_r_d").replace("{x}", v(x)).replace("{d}", v(x - lim)).replace("{l}", v(lim)) : T("al_ret_y_d").replace("{x}", v(x)).replace("{l}", v(lim)).replace("{f}", v(lim - x)) }];
+    } catch (e) { return []; }
+  }
   const cfgMudou = c => CFG_CARDS[c].some(k => (cfgEd[k] ?? null) !== (cfg[k] ?? null));
   const ICO_CFG = {
     geral: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="7" cy="18" r="2" fill="currentColor"/>',
@@ -736,7 +756,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
   function alItem(a, ro) {
     const dt = a.visto_em ? new Date(a.visto_em).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }) : "";
     const lado = ro
-      ? `<small>${a.visto_em ? T("al_cli_seen").replace("{d}", dt) : T("al_cli_new")}</small>`
+      ? `<small>${a.auto ? T("al_auto") : a.visto_em ? T("al_cli_seen").replace("{d}", dt) : T("al_cli_new")}</small>`
       : (a.visto_em ? `<small>${T("al_seen_on").replace("{d}", dt)}</small>` : `<button type="button" data-alok="${a.id}">${T("al_ok")}</button>`);
     return `<div class="al-item ${alVermelho(a) ? "red" : "yellow"} ${a.visto_em ? "seen" : ""}">
       <div class="al-body"><b>${escH(fmtTxt(a.titulo))}</b>${a.texto ? `<p>${escH(fmtTxt(a.texto))}</p>` : ""}${alPrazo(a)}</div>
@@ -772,6 +792,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     if (e.target.closest("#al-more")) { alVerVistos = !alVerVistos; renderAlertas(); return; }
     const b = e.target.closest("[data-alok]"); if (!b || somenteLeitura()) return;
     const a = alertas.find(x => x.id === b.dataset.alok); if (!a) return;
+    if (a.auto) { a.visto_em = new Date().toISOString(); try { localStorage.setItem(`aurea_al_${folder}_${a.id}`, a.visto_em); } catch (e) {} renderAlertas(); alBadge(); return; }
     b.disabled = true;
     const { data: row, error } = await sb.from(AL_TABLE).update({ visto_em: new Date().toISOString() }).eq("id", a.id).select("visto_em").single();
     if (error) { b.disabled = false; b.textContent = T("al_e"); return; }
