@@ -645,15 +645,15 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       const d0 = new Date(); d0.setDate(1); d0.setMonth(d0.getMonth() - 2);
       if (!mes || mes < `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}`) return [];   // só o mês recente (até 2 meses atrás)
       const parcial = fin[mes] == null ? par[mes] : null, x = parcial ? Math.abs(+parcial.valor) : fin[mes], lim = +cfg.retirada_limite;
-      if (!(x >= lim * 0.85)) return [];
-      const acima = x > lim, id = `auto-ret-${mes}-${acima ? "r" : "y"}`;
+      const acima = x > lim, perto = !acima && x >= lim * 0.85, neutro = !acima && !perto, pct = Math.round(x / lim * 100);
+      const id = `auto-ret-${mes}-${acima ? "r" : perto ? "y" : "n"}`;
       let visto = null; try { visto = localStorage.getItem(`aurea_al_${folder}_${id}`); } catch (e) {}
       const [y, m] = mes.split("-").map(Number);
       let nm = new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: "long" });
       if (parcial) nm = T("al_ret_ate").replace("{m}", nm).replace("{d}", new Date(parcial.ate + "T12:00:00").toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }));
       const v = n => money(n);
-      return [{ id, auto: true, tipo: "retirada", nivel: acima ? "atencao" : "info", valor: -x, criado_em: mes + "-28T12:00:00Z", visto_em: visto,
-        titulo: acima ? T("al_ret_r_t").replace("{m}", nm) : T("al_ret_y_t").replace("{p}", Math.round(x / lim * 100)).replace("{m}", nm),
+      return [{ id, auto: true, neutro, pct, tipo: "retirada", nivel: acima ? "atencao" : "info", valor: -x, criado_em: mes + "-28T12:00:00Z", visto_em: neutro ? null : visto,
+        titulo: acima ? T("al_ret_r_t").replace("{m}", nm) : (perto ? T("al_ret_y_t") : T("al_ret_n_t")).replace("{p}", pct).replace("{m}", nm),
         texto: acima ? T("al_ret_r_d").replace("{x}", v(x)).replace("{d}", v(x - lim)).replace("{l}", v(lim)) : T("al_ret_y_d").replace("{x}", v(x)).replace("{l}", v(lim)).replace("{f}", v(lim - x)) }];
     } catch (e) { return []; }
   }
@@ -764,14 +764,15 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const dt = a.visto_em ? new Date(a.visto_em).toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }) : "";
     const lado = ro
       ? `<small>${a.auto ? T("al_auto") : a.visto_em ? T("al_cli_seen").replace("{d}", dt) : T("al_cli_new")}</small>`
-      : (a.visto_em ? `<small>${T("al_seen_on").replace("{d}", dt)}</small>` : `<button type="button" data-alok="${a.id}">${T("al_ok")}</button>`);
-    return `<div class="al-item ${alVermelho(a) ? "red" : "yellow"} ${a.visto_em ? "seen" : ""}">
-      <div class="al-body"><b>${escH(fmtTxt(a.titulo))}</b>${a.texto ? `<p>${escH(fmtTxt(a.texto))}</p>` : ""}${alPrazo(a)}</div>
+      : a.neutro ? "" : (a.visto_em ? `<small>${T("al_seen_on").replace("{d}", dt)}</small>` : `<button type="button" data-alok="${a.id}">${T("al_ok")}</button>`);
+    const barra = a.pct != null ? `<div class="al-bar" role="img" aria-label="${a.pct}%"><span style="width:${Math.min(100, a.pct)}%"></span></div>` : "";
+    return `<div class="al-item ${a.neutro ? "neutral" : alVermelho(a) ? "red" : "yellow"} ${a.visto_em ? "seen" : ""}">
+      <div class="al-body"><b>${escH(fmtTxt(a.titulo))}</b>${a.texto ? `<p>${escH(fmtTxt(a.texto))}</p>` : ""}${barra}${alPrazo(a)}</div>
       <div class="al-side">${a.valor != null ? `<span class="al-val">${a.valor < 0 ? "-" : ""}${money2(a.valor)}</span>` : ""}${lado}</div></div>`;
   }
   // Números no menu: vermelho = alertas não vistos, amarelo = recados não vistos (não aparecem no modo admin)
   function alBadge() {
-    const ro = somenteLeitura(), nv = alertas.filter(a => !a.visto_em), nr = nv.filter(alVermelho).length, ny = nv.length - nr;
+    const ro = somenteLeitura(), nv = alertas.filter(a => !a.visto_em && !a.neutro), nr = nv.filter(alVermelho).length, ny = nv.length - nr;
     const r = $("nav-al-red"), y = $("nav-al-yel");
     r.hidden = !nr; r.textContent = nr; r.title = T("al_red_t").replace("{n}", nr);
     y.hidden = !ny; y.textContent = ny; y.title = T("al_yel_t").replace("{n}", ny);
@@ -784,7 +785,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
     const novos = lista.filter(a => ro || !a.visto_em), vistos = ro ? [] : lista.filter(a => a.visto_em);
     card.hidden = !alertas.length;
     if (!alertas.length) return;
-    const naoVistos = alertas.filter(a => !a.visto_em), nr = naoVistos.filter(alVermelho).length, ny = naoVistos.length - nr;
+    const naoVistos = alertas.filter(a => !a.visto_em && !a.neutro), nr = naoVistos.filter(alVermelho).length, ny = naoVistos.length - nr;
     const red = $("al-n-red"), yel = $("al-n-yel");
     red.hidden = !nr; red.textContent = nr; red.title = T("al_red_t").replace("{n}", nr);
     yel.hidden = !ny; yel.textContent = ny; yel.title = T("al_yel_t").replace("{n}", ny);
