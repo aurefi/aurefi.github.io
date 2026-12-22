@@ -586,7 +586,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       if (!r.error) alTodos = (r.data || []).filter(a => !a.ativo_ate || a.ativo_ate >= hojeISO());
     } catch (e) { /* tabela ainda não criada */ }
     alParc = [];
-    try { const p = await sb.from("retiradas_parciais").select("mes,valor,ate").eq("cliente_email", folder); if (!p.error) alParc = p.data || []; } catch (e) { /* tabela ainda não criada */ }
+    try { const p = await sb.from("retiradas_parciais").select("mes,valor,ate,atualizado_em").eq("cliente_email", folder); if (!p.error) alParc = p.data || []; } catch (e) { /* tabela ainda não criada */ }
     await loadCfg();
     alFiltrar();
   }
@@ -657,7 +657,7 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       const nmAnt = new Date(pm === 1 ? py - 1 : py, (pm + 10) % 12, 1).toLocaleDateString(locale(), { month: "long" }), nmMes = nm;
       if (parcial) nm = T("al_ret_ate").replace("{m}", nm).replace("{d}", new Date(parcial.ate + "T12:00:00").toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }));
       const v = n => money(n);
-      return [{ id, auto: true, neutro, pct, tipo: "retirada", nivel: acima ? "atencao" : "info", valor: -x, criado_em: mes + "-28T12:00:00Z", visto_em: neutro ? null : visto,
+      return [{ id, auto: true, neutro, pct, sobra: Math.round((lim - x) * 100) / 100, xTxt: v(x), atualizado: parcial ? (parcial.atualizado_em || parcial.ate + "T12:00:00") : null, fechado: !parcial, tipo: "retirada", nivel: acima ? "atencao" : "info", valor: -x, criado_em: mes + "-28T12:00:00Z", visto_em: neutro ? null : visto,
         titulo: acima ? T("al_ret_r_t").replace("{m}", nm) : (perto ? T("al_ret_y_t") : T("al_ret_n_t")).replace("{p}", pct).replace("{m}", nm),
         texto: (acima ? T("al_ret_r_d").replace("{x}", v(x)).replace("{d}", v(x - lim)).replace("{l}", v(lim)) : T("al_ret_y_d").replace("{x}", v(x)).replace("{l}", v(lim)).replace("{f}", v(lim - x)))
           + (exc > 0 ? " " + T("al_ret_roll").replace("{m}", nmMes).replace("{l}", v(lim)).replace("{b}", v(base)).replace("{e}", v(exc)).replace("{p}", nmAnt) : "") }];
@@ -774,8 +774,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
       : a.neutro ? "" : (a.visto_em ? `<small>${T("al_seen_on").replace("{d}", dt)}</small>` : `<button type="button" data-alok="${a.id}">${T("al_ok")}</button>`);
     const barra = a.pct != null ? `<div class="al-bar" role="img" aria-label="${a.pct}%"><span style="width:${Math.min(100, a.pct)}%"></span></div>` : "";
     return `<div class="al-item ${a.neutro ? "neutral" : alVermelho(a) ? "red" : "yellow"} ${a.visto_em ? "seen" : ""}">
-      <div class="al-body"><b>${escH(fmtTxt(a.titulo))}</b>${a.texto ? `<p>${escH(fmtTxt(a.texto))}</p>` : ""}${barra}${alPrazo(a)}</div>
-      <div class="al-side">${a.valor != null ? `<span class="al-val">${a.valor < 0 ? "-" : ""}${money2(a.valor)}</span>` : ""}${lado}</div></div>`;
+      <div class="al-body"><b>${escH(fmtTxt(a.titulo))}</b>${a.texto ? `<p>${a.xTxt ? escH(fmtTxt(a.texto)).replace(escH(fmtTxt(a.xTxt)), m => `<strong>${m}</strong>`) : escH(fmtTxt(a.texto))}</p>` : ""}${barra}${alPrazo(a)}</div>
+      <div class="al-side">${a.sobra != null ? `<span class="al-sobra ${a.sobra < 0 ? "neg" : ""}"><small>${T(a.sobra < 0 ? "al_sobra_neg" : "al_sobra")}</small><b>${money(Math.abs(a.sobra))}</b></span>` : a.valor != null ? `<span class="al-val">${a.valor < 0 ? "-" : ""}${money2(a.valor)}</span>` : ""}${lado}</div></div>`;
   }
   // Números no menu: vermelho = alertas não vistos, amarelo = recados não vistos (não aparecem no modo admin)
   function alBadge() {
